@@ -231,6 +231,8 @@ enum AppSchemaV1: VersionedSchema {
         var mintID: UUID
         
         var url: URL
+        // Only addresses verified through an already trusted endpoint belong here.
+        var alternateURLs: [URL]?
         var keysets: [CashuSwift.Keyset]
         var nickName: String?
         var dateAdded: Date
@@ -467,6 +469,8 @@ enum AppSchemaV1: VersionedSchema {
 
         // Saved before a swap, including random locked outputs that a seed cannot restore.
         var sendContextData: Data?
+        // A pending operation keeps its endpoints when the user changes a mint's connection.
+        var connectionURLs: [String: URL]?
         
         var redeemed: Bool?
 
@@ -890,12 +894,8 @@ enum AppSchemaV1: VersionedSchema {
         
         let mints = activeWallet.mints
         
-        guard mint.keysets.allSatisfy(\.validID) else {
+        guard !mint.keysets.isEmpty, mint.keysets.allSatisfy(\.validID) else {
             throw macadamiaError.mintVerificationError("This mint is using invalid keyset IDs, you should not trust it.")
-        }
-        
-        if let colliding = mints.filter({ $0.hidden == false }).keysetCollisions(with: mint) {
-                         throw macadamiaError.mintVerificationError("This mint's keysets collide with \(colliding.map({ $0.displayName }).joined(separator: ", ")). It should not be used and might not be trustworthy.")
         }
         
         if let mint = mints.first(where: { $0.matches(mint) }) {
@@ -904,6 +904,10 @@ enum AppSchemaV1: VersionedSchema {
             addProofs(proofs, to: mint)
             return mint
         } else {
+            // Hidden mints retain counters and proofs and must participate in identity checks.
+            if mints.keysetCollisions(with: mint) != nil {
+                throw MintConnections.Error.unverifiedAddress
+            }
             
             let newMint = Mint(mint)
             newMint.wallet = activeWallet
@@ -1001,11 +1005,11 @@ extension CashuSwift.Keyset: @retroactive Equatable {
 }
 
 extension MintRepresenting {
-    ///Checks whether two mints are the same by making sure they have the same URL (for now) and share at least one keyset
+    /// Requires a known connection address and a matching keyset.
     ///For use instead of `==` which checks `PersistentIdentifiers` only
     func matches(_ mint: MintRepresenting) -> Bool {
-        self.url == mint.url && // TODO: remove to allow for changing DNS
-        self.keysets.contains(where: mint.keysets.contains) // TODO: efficiency via Hashable conformance
+        ((self as? Mint)?.recognizes(mint.url) ?? self.url.matches(mint.url)) &&
+        MintConnections.sharesKeys(self.keysets, mint.keysets)
     }
 }
 

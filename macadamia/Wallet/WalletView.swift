@@ -489,7 +489,7 @@ struct WalletView: View {
         }
 
         // Find the mint in our wallet
-        guard let mint = activeWallet.mints.first(where: { $0.url.absoluteString == mintURLString && !$0.hidden }) else {
+        guard let mint = activeWallet.mints.first(where: { $0.recognizes(mintURLString) && !$0.hidden }) else {
             walletLogger.warning("Received ecash from unknown mint: \(mintURLString)")
             // Retryable: if the user adds the mint later, a future replay redeems it.
             // Only alert the first time we see this message, not on every replay.
@@ -509,8 +509,10 @@ struct WalletView: View {
         }
 
         Task { @MainActor in
+            let address = mint.url
             do {
-                let proofStates = try await CashuSwift.check(proofs, mint: CashuSwift.Mint(mint), session: try await NetworkController.shared.session(for: mint.url))
+                let session = try await NetworkController.shared.session(for: address)
+                let proofStates = try await CashuSwift.check(proofs, mint: CashuSwift.Mint(url: address, keysets: mint.keysets), session: session)
 
                 // All proofs must be unspent to proceed
                 guard proofStates.allSatisfy({ $0 == .unspent }) else {
@@ -525,9 +527,9 @@ struct WalletView: View {
                 let privateKeyString = activeWallet.privateKeyData.map { String(bytes: $0) }
 
                 let redeemResult = try await CashuSwift.receive(token: token,
-                                                                of: CashuSwift.Mint(mint),
+                                                                of: CashuSwift.Mint(url: address, keysets: mint.keysets),
                                                                 seed: activeWallet.seed,
-                                                                privateKey: privateKeyString, session: try await NetworkController.shared.session(for: mint.url))
+                                                                privateKey: privateKeyString, session: session)
 
                 walletLogger.debug("result of redeeming token DLEQ check; in: \(String(describing: redeemResult.inputDLEQ)) out: \(String(describing: redeemResult.outputDLEQ))")
 

@@ -126,7 +126,14 @@ final class DepositQuoteRequestTests: XCTestCase {
             XCTAssertEqual(pending.mints?.first?.mintID, mint.mintID)
             XCTAssertEqual(quote.pendingEvent?.eventID, pending.eventID)
 
+            XCTAssertEqual(quote.connectionURL, stub.url)
+            XCTAssertEqual(pending.connectionSnapshot(for: mint).url, stub.url)
+            let alternate = URL(string: "https://alternate.example")!
+            let persistedMint = try XCTUnwrap(pending.mints?.first)
+            persistedMint.alternateURLs = [stub.url]
+            persistedMint.url = alternate
             let resumed = try DepositQuoteView.restoreQuote(from: pending)
+            XCTAssertEqual(resumed.connectionURL, stub.url, "a pending deposit keeps its original endpoint")
             XCTAssertEqual(resumed.id, quote.id)
             XCTAssertEqual(resumed.quoteID, quote.quoteID)
             XCTAssertEqual(resumed.request, quote.request)

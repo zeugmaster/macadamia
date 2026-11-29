@@ -46,6 +46,7 @@ struct OnchainMeltView: View {
     @State private var options: [UUID: PaymentOption] = [:]
     @State private var loadingMints = true
     /// The latest quote the mint reported; it carries the outpoint once the payment is broadcast.
+    @State private var quoteConnectionURL: URL?
     @State private var quote: CashuSwift.Onchain.MeltQuote?
     @State private var selectedFeeIndex: Int?
     @State private var pendingEvent: Event?
@@ -293,6 +294,7 @@ struct OnchainMeltView: View {
     private func requestQuote() {
         guard !actionDisabled, let destination, let selectedMint else { return }
         isBusy = true
+        let mintSnapshot = CashuSwift.Mint(selectedMint)
         let amount = amount
         Task {
             defer { isBusy = false }
@@ -300,7 +302,8 @@ struct OnchainMeltView: View {
                 let info = try await selectedMint.loadInfo()
                 let fresh = try await CashuSwift.Onchain.requestMeltQuote(
                     .init(unit: Unit.sat.currencyCode, request: destination.address, amount: amount),
-                    from: CashuSwift.Mint(selectedMint), info: info, session: try await NetworkController.shared.session(for: selectedMint.url))
+                    from: mintSnapshot, info: info, session: try await NetworkController.shared.session(for: mintSnapshot.url))
+                quoteConnectionURL = mintSnapshot.url
                 quote = fresh
                 selectedFeeIndex = Self.defaultFeeIndex(in: fresh.feeOptions, preferred: preferredFeeIndex)
             } catch {
@@ -324,7 +327,7 @@ struct OnchainMeltView: View {
                     throw CashuError.inputError(String(localized: "The mint's settings could not be loaded."))
                 }
                 let context = try CashuSwift.Onchain.prepareMelt(quote: quote, feeIndex: selectedFee.feeIndex,
-                                                                 from: CashuSwift.Mint(selectedMint),
+                                                                 from: CashuSwift.Mint(url: quoteConnectionURL ?? selectedMint.url, keysets: selectedMint.keysets),
                                                                  proofs: selection.selected.sendable(),
                                                                  seed: wallet.seed, info: info)
                 let event = try reserve(context, inputs: selection.selected, mint: selectedMint, wallet: wallet)
@@ -364,7 +367,8 @@ struct OnchainMeltView: View {
     private func submit(_ event: Event) async {
         guard let context = event.onchainMeltContext, let mint = event.mints?.first else { return }
         do {
-            let result = try await CashuSwift.Onchain.melt(context: context, from: CashuSwift.Mint(mint), session: try await NetworkController.shared.session(for: mint.url))
+            let destination = CashuSwift.Mint(url: context.mintURL, keysets: mint.keysets)
+            let result = try await CashuSwift.Onchain.melt(context: context, from: destination, session: try await NetworkController.shared.session(for: destination.url))
             apply(result, to: event)
         } catch {
             show(AlertDetail(with: error))
@@ -385,7 +389,8 @@ struct OnchainMeltView: View {
         isChecking = true
         defer { isChecking = false }
         do {
-            let result = try await CashuSwift.Onchain.meltState(context: context, from: CashuSwift.Mint(mint), session: try await NetworkController.shared.session(for: mint.url))
+            let destination = CashuSwift.Mint(url: context.mintURL, keysets: mint.keysets)
+            let result = try await CashuSwift.Onchain.meltState(context: context, from: destination, session: try await NetworkController.shared.session(for: destination.url))
             guard pendingEvent?.eventID == event.eventID else { return }
             apply(result, to: event)
         } catch {

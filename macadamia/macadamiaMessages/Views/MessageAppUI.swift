@@ -430,12 +430,16 @@ struct TokenDisplayView: View {
     let onDismiss: () -> Void
     
     @ObservedObject private var network = NetworkController.shared
+    @Query(filter: #Predicate<Wallet> { $0.active == true }) private var wallets: [Wallet]
     @State private var copied = false
 
     private var needsTor: Bool {
         if network.torOnly { return true }
         guard let token = try? tokenString.deserializeToken() else { return false }
-        return token.proofsByMint.keys.compactMap { URL(string: $0) }.contains { NetworkController.isOnion($0) }
+        return token.proofsByMint.keys.compactMap { URL(string: $0) }.contains { address in
+            let known = wallets.first?.mints.first { !$0.hidden && $0.recognizes(address) }
+            return NetworkController.isOnion(known?.url ?? address)
+        }
     }
     
     private var amount: Int? {

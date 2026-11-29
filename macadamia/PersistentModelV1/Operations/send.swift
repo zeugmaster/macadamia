@@ -32,11 +32,13 @@ extension AppSchemaV1 {
         var selection = try select()
         if selection.kind == .directToken { return try offlineToken(selection) }
 
-        let session = try await network.session(for: mint.url)
+        let address = mint.url
+        let session = try await network.session(for: address)
         // Other payments may have reserved proofs or advanced counters while Tor started.
         selection = try select()
         if selection.kind == .directToken { return try offlineToken(selection) }
-        let context = try CashuSwift.prepareSend(inputs: selection.selected.sendable(), mint: CashuSwift.Mint(mint),
+        let destination = CashuSwift.Mint(url: address, keysets: mint.keysets)
+        let context = try CashuSwift.prepareSend(inputs: selection.selected.sendable(), mint: destination,
             amount: amount, seed: activeWallet.seed, memo: memo, lockToPublicKey: lockingKey)
         let contextData = try JSONEncoder().encode(context)
         let event = Event(date: Date(), unit: unit, shortDescription: "Send", visible: true, kind: .send,
@@ -48,7 +50,7 @@ extension AppSchemaV1 {
         do { try modelContext.save() } catch { modelContext.rollback(); throw error }
 
         do {
-            let result = try await CashuSwift.send(context: context, from: CashuSwift.Mint(mint), session: session)
+            let result = try await CashuSwift.send(context: context, from: destination, session: session)
             return try completeSend(result, event: event, mint: mint, modelContext: modelContext)
         } catch {
             // A timeout or cancellation can happen after the mint has consumed the inputs.
@@ -61,8 +63,10 @@ extension AppSchemaV1 {
         if let token = event.token { return token }
         guard let data = event.sendContextData, let mint = event.mints?.first else { throw SendError.pending }
         let context = try JSONDecoder().decode(CashuSwift.SendContext.self, from: data)
-        let result = try await CashuSwift.restoreSend(context: context, from: CashuSwift.Mint(mint),
-            session: network.session(for: mint.url))
+        guard mint.recognizes(context.mintURL) else { throw SendError.pending }
+        let destination = CashuSwift.Mint(url: context.mintURL, keysets: mint.keysets)
+        let result = try await CashuSwift.restoreSend(context: context, from: destination,
+            session: network.session(for: destination.url))
         // A second recovery may have completed while this one awaited the mint.
         if let token = event.token { return token }
         guard let result else { throw SendError.pending }

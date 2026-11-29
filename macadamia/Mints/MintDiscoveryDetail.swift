@@ -25,6 +25,8 @@ struct MintDiscoveryDetail: View {
     @State private var copied = false
     @State private var showAlert = false
     @State private var currentAlert: AlertDetail?
+    @State private var pendingConnection: MintConnections.Change?
+    @State private var openedMint: Mint?
 
     @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 80
 
@@ -32,14 +34,28 @@ struct MintDiscoveryDetail: View {
         DiscoveredMint.addedIDs(in: walletMints).contains(mint.id)
     }
 
-    // Keeps the button through its success animation although the mint already counts as added.
     private var showsAddButton: Bool {
-        !isAdded || buttonState.type != .idle
+        pendingConnection == nil && (!isAdded || buttonState.type != .idle)
     }
 
     var body: some View {
         ZStack {
             List {
+                if let change = pendingConnection {
+                    Section {
+                        MintConnectionConfirmation(change: change) { useAddress in
+                            do {
+                                try change.apply(in: modelContext, useNewAddress: useAddress)
+                                pendingConnection = nil
+                                finishAdding(change.mint)
+                            } catch {
+                                currentAlert = AlertDetail(with: error)
+                                showAlert = true
+                            }
+                        }
+                    }
+                }
+
                 header
                 stats
                 uptimeSection
@@ -75,6 +91,13 @@ struct MintDiscoveryDetail: View {
         .refreshable { await loadDirectoryData() }
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .alertView(isPresented: $showAlert, currentAlert: currentAlert)
+        .navigationDestination(item: $openedMint) { known in
+            MintInfoView(mint: known, onRemove: {
+                known.hidden = true
+                try? modelContext.save()
+                if let wallet = known.wallet { MintListBackup.publishCurrentList(for: wallet) }
+            })
+        }
     }
 
     // MARK: Sections
@@ -362,15 +385,21 @@ struct MintDiscoveryDetail: View {
         buttonState = .idle(String(localized: "Add Mint"), action: add)
     }
 
+    private func finishAdding(_ mint: Mint) {
+        if let wallet = mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
+        openedMint = mint
+    }
+
     private func add() {
         guard let wallet = wallets.first else { return }
         buttonState = .loading()
         Task {
             do {
-                try await MintManagerView.addMint(url: mint.url, to: wallet, in: modelContext)
-                buttonState = .success(String(localized: "Added"))
-                try? await Task.sleep(for: .seconds(1.5))
-                dismiss()
+                switch try await MintConnections.prepare(url: mint.url, wallet: wallet, in: modelContext) {
+                case .ready(let known): finishAdding(known)
+                case .change(let change): pendingConnection = change
+                }
+                resetButton()
             } catch {
                 logger.error("could not add discovered mint \(mint.url.absoluteString): \(error)")
                 buttonState = .fail()

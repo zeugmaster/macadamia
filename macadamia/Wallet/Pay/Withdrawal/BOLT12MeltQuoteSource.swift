@@ -93,7 +93,8 @@ final class BOLT12QuoteLoader: ObservableObject {
                 state = .insufficientBalance
                 return
             }
-            let response = try await fetch(request, CashuSwift.Mint(mint))
+            let destination = CashuSwift.Mint(mint)
+            let response = try await fetch(request, destination)
             guard generation == currentGeneration, !Task.isCancelled else { return }
             try offer.validateExpiry()
             guard !response.quote.isEmpty, response.amount == expected, response.unit == "sat", response.state == .unpaid,
@@ -111,7 +112,7 @@ final class BOLT12QuoteLoader: ObservableObject {
                 state = .insufficientBalance
                 return
             }
-            state = .ready(bundles: [.init(mint: mint, quote: quote)], totalFee: quote.feeReserve)
+            state = .ready(bundles: [.init(mint: mint, quote: quote, connectionURL: destination.url)], totalFee: quote.feeReserve)
         } catch {
             guard generation == currentGeneration, !Task.isCancelled else { return }
             state = .error(error.localizedDescription)

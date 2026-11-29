@@ -1,5 +1,6 @@
 import XCTest
 import SwiftData
+import Network
 import CashuSwift
 @testable import macadamia
 
@@ -46,6 +47,10 @@ final class SendRecoveryTests: XCTestCase {
         XCTAssertEqual(proof.state, .pending)
         let counter = mint.keysets[0].derivationCounter
         XCTAssertEqual(counter, 11)
+        // Recovery must honor the saved send's original endpoint after a connection change.
+        let alternate = URL(string: "https://new-address.invalid")!
+        mint.alternateURLs = [alternate]
+        try MintConnections.Change(mint: mint, address: alternate, keysets: nil).apply(in: container.mainContext)
         let token = try await AppSchemaV1.recoverSend(event: event, modelContext: container.mainContext, network: await stub.network)
         XCTAssertEqual(token.sum(), 3)
         XCTAssertNil(event.sendContextData)
@@ -53,6 +58,31 @@ final class SendRecoveryTests: XCTestCase {
         XCTAssertEqual(mint.balance(for: .sat), 5)
         XCTAssertEqual(mint.keysets[0].derivationCounter, counter)
         XCTAssertEqual(stub.requests.map { $0.url!.path }, ["/v1/swap", "/v1/restore"])
+    }
+
+    func testAddressSwitchDuringBootstrapKeepsSendOnOriginalEndpoint() async throws {
+        let stub = try MintHTTPStub { _ in throw URLError(.timedOut) }
+        let alternate = try MintHTTPStub { _ in XCTFail("In-flight send switched address"); throw URLError(.badURL) }
+        defer { stub.remove(); alternate.remove() }
+        let (container, wallet, mint, _) = try wallet(at: stub.url)
+        mint.alternateURLs = [alternate.url]
+        let network = stub.network
+        network.setTorOnly(true)
+        network.torEndpoint = {
+            try MintConnections.Change(mint: mint, address: alternate.url, keysets: nil).apply(in: container.mainContext)
+            return .hostPort(host: "127.0.0.1", port: 1)
+        }
+        do {
+            _ = try await AppSchemaV1.createToken(mint: mint, activeWallet: wallet, amount: 3, unit: .sat,
+                memo: "", modelContext: container.mainContext, lockingKey: nil, network: network)
+            XCTFail("Expected ambiguous send")
+        } catch { XCTAssertTrue(error is AppSchemaV1.SendError) }
+        XCTAssertEqual(mint.url, alternate.url)
+        XCTAssertEqual(stub.requests.count, 1)
+        XCTAssertTrue(alternate.requests.isEmpty)
+        let event = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Event>()).first)
+        let context = try JSONDecoder().decode(CashuSwift.SendContext.self, from: XCTUnwrap(event.sendContextData))
+        XCTAssertEqual(context.mintURL, stub.url)
     }
 
     func testExactTokenIsOfflineEvenWhenTorOnlyCannotConnect() async throws {

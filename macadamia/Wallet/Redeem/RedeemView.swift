@@ -256,7 +256,7 @@ struct RedeemView<AdditionalControls: View>: View {
     // MARK: - ADD
     
     private func addAndRedeem(mintURLstring: String) {
-        guard let _ = activeWallet, let url = URL(string: mintURLstring) else {
+        guard let wallet = activeWallet, let url = URL(string: mintURLstring) else {
             return
         }
         
@@ -264,18 +264,29 @@ struct RedeemView<AdditionalControls: View>: View {
         
         Task {
             do {
-                let sendableMint = try await CashuSwift.loadMint(url: url, session: try await NetworkController.shared.session(for: url))
-                
-                try await MainActor.run {
-                    _ = try AppSchemaV1.addMint(sendableMint, to: modelContext)
-                    try modelContext.save()
-                    redeemLogger.info("adding mint \(sendableMint.url.absoluteString) while trying to redeem a token")
+                switch try await MintConnections.prepare(url: url, wallet: wallet, in: modelContext) {
+                case .ready:
                     #if !APP_EXTENSION
-                    if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
+                    MintListBackup.publishCurrentList(for: wallet)
                     #endif
                     redeem()
+                case .change(let change):
+                    buttonState = .idle(String(localized: "Add and Redeem"), action: { addAndRedeem(mintURLstring: mintURLstring) })
+                    displayAlert(alert: AlertDetail(
+                        title: String(localized: "This mint is already in your wallet"),
+                        description: String(localized: "Use this address for future connections? Your balance and history stay together."),
+                        primaryButton: AlertButton(title: String(localized: "Use this address"), action: {
+                            do {
+                                try change.apply(in: modelContext)
+                                #if !APP_EXTENSION
+                                MintListBackup.publishCurrentList(for: wallet)
+                                #endif
+                                redeem()
+                            } catch { displayAlert(alert: AlertDetail(with: error)) }
+                        }),
+                        secondaryButton: AlertButton(title: String(localized: "Keep current address"), role: .cancel, action: {})))
                 }
-                
+
             } catch {
                 buttonState = .fail()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -322,7 +333,7 @@ struct RedeemView<AdditionalControls: View>: View {
 
         // make sure the mint is known AND NOT HIDDEN
         guard let mint = activeWallet.mints.first(where: {
-                $0.url.absoluteString == token.proofsByMint.keys.first &&
+                $0.recognizes(token.proofsByMint.keys.first) &&
                 $0.hidden == false}) else {
             redeemLogger.error("unable to determinw mint to redeem from.")
             return
@@ -486,7 +497,7 @@ struct RedeemView<AdditionalControls: View>: View {
     private var knownMintFromToken: Mint? {
         let mintURLString = token?.proofsByMint.first?.key
         if let activeWallet {
-            return activeWallet.mints.first(where: { $0.url.absoluteString == mintURLString &&
+            return activeWallet.mints.first(where: { $0.recognizes(mintURLString) &&
                                                      $0.hidden == false })
         } else {
             return nil

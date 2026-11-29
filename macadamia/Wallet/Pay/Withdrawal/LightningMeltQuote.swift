@@ -8,9 +8,17 @@ import CashuSwift
 struct MeltQuoteBundle: Equatable {
     let mint: Mint
     let quote: LightningMeltQuote
+    let connectionURL: URL
+
+    init(mint: Mint, quote: LightningMeltQuote, connectionURL: URL? = nil) {
+        self.mint = mint
+        self.quote = quote
+        self.connectionURL = connectionURL ?? mint.url
+    }
 
     static func == (lhs: MeltQuoteBundle, rhs: MeltQuoteBundle) -> Bool {
         lhs.mint.mintID == rhs.mint.mintID &&
+        lhs.connectionURL == rhs.connectionURL &&
         lhs.quote.quote == rhs.quote.quote &&
         lhs.quote.method == rhs.quote.method &&
         lhs.quote.amount == rhs.quote.amount &&

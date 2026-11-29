@@ -30,6 +30,8 @@ struct AlertDetail {
     
     init(with error: Swift.Error) {
         switch error {
+        case let connectionError as MintConnections.Error:
+            self = AlertDetail(title: String(localized: "Could not change connection"), description: connectionError.localizedDescription)
         case let cashuError as CashuError:
             switch cashuError {
             case .networkError:

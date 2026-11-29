@@ -229,6 +229,7 @@ struct DepositQuoteRequestView: View {
         }
 
         // A returned quote must be saved even if the requesting task was cancelled.
+        event.connectionURLs = [mint.mintID.uuidString: sendableMint.url]
         context.insert(event)
         do {
             try context.save()

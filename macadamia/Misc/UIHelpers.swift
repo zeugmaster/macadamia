@@ -18,40 +18,6 @@ extension URL {
         return modifiedURL
     }
     
-    func matches(_ url: URL) -> Bool {
-        let schemeMatch = self.scheme?.lowercased() == url.scheme?.lowercased()
-        let hostMatch = self.host()?.lowercased() == url.host()?.lowercased()
-        let portMatch = effectivePort(self) == effectivePort(url)
-        let pathMatch = normalizedPath(self) == normalizedPath(url)
-
-        return schemeMatch && hostMatch && portMatch && pathMatch
-    }
-
-    private func effectivePort(_ url: URL) -> Int? {
-        if let port = url.port {
-            return port
-        }
-
-        switch url.scheme?.lowercased() {
-        case "http":
-            return 80
-        case "https":
-            return 443
-        default:
-            return nil
-        }
-    }
-
-    private func normalizedPath(_ url: URL) -> String {
-        let path = url.path.isEmpty ? "/" : url.path
-
-        guard path.count > 1, path.hasSuffix("/") else {
-            return path
-        }
-
-        return String(path.dropLast())
-    }
-    
     static func fromUserInput(_ inputString: String) -> URL? {
         let trimmedURLString = inputString.trimmingCharacters(in: .whitespacesAndNewlines)
         
@@ -71,7 +37,7 @@ extension URL {
 
 extension Array where Element == Mint {
     func containsMatch(with url: URL) -> Bool {
-        self.contains(where: { $0.url.matches(url)} )
+        self.contains(where: { $0.recognizes(url)} )
     }
 
     /// Returns the mints accepted by a payment request's list of mint URLs.
@@ -82,7 +48,7 @@ extension Array where Element == Mint {
     func acceptedByPaymentRequest(mintURLs urlStrings: [String]) -> [Mint] {
         guard !urlStrings.isEmpty else { return self }
         let requestedURLs = urlStrings.compactMap { URL(string: $0) }
-        return filter { mint in requestedURLs.contains { mint.url.matches($0) } }
+        return filter { mint in requestedURLs.contains { mint.recognizes($0) } }
     }
 }
 

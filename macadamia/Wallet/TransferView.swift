@@ -183,8 +183,8 @@ struct TransferView: View {
             return
         }
 
-        let sendableFrom = CashuSwift.Mint(from)
-        let sendableTo = CashuSwift.Mint(to)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
+        let sendableTo = pendingTransferEvent.connectionSnapshot(for: to)
         let mintQuote = pendingTransferEvent.mintQuote
         let meltQuote = pendingTransferEvent.bolt11MeltQuote
 
@@ -276,7 +276,7 @@ struct TransferView: View {
             return
         }
 
-        let sendableFrom = CashuSwift.Mint(from)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
         let meltQuote = pendingTransferEvent.bolt11MeltQuote
         let proofs = pendingTransferEvent.proofs ?? []
 

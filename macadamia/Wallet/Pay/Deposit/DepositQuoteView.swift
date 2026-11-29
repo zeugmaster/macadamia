@@ -14,6 +14,7 @@ struct DepositQuote: Identifiable, Hashable {
     let id: UUID
     let response: any CashuSwift.MintQuoteResponse
     let mint: Mint
+    let connectionURL: URL
     let option: PaymentOption
     let requestedAmount: Int?
     let lockingKeyCounter: UInt32?
@@ -24,6 +25,7 @@ struct DepositQuote: Identifiable, Hashable {
         self.id = pendingEvent?.eventID ?? UUID()
         self.response = response
         self.mint = mint
+        self.connectionURL = pendingEvent?.connectionURLs?[mint.mintID.uuidString] ?? mint.url
         self.option = option
         self.requestedAmount = requestedAmount
         self.lockingKeyCounter = lockingKeyCounter
@@ -367,7 +369,7 @@ struct DepositQuoteView: View {
                     transactionSeen = true
                     statusText = String(localized: "Transaction detected. Waiting for the mint")
                 }
-                let mint = CashuSwift.Mint(quote.mint)
+                let mint = CashuSwift.Mint(url: quote.connectionURL, keysets: quote.mint.keysets)
                 let response: any CashuSwift.MintQuoteResponse
                 if quote.method == .bolt11 {
                     response = try await CashuSwift.Bolt11.mintQuoteState(quote.quoteID, from: mint, session: try await NetworkController.shared.session(for: mint.url))
@@ -460,7 +462,7 @@ struct DepositQuoteView: View {
             throw CashuError.inputError("This deposit is already being issued. Wait for it to finish.")
         }
         defer { issuingQuoteIDs.remove(quote.id) }
-        let mint = CashuSwift.Mint(quote.mint)
+        let mint = CashuSwift.Mint(url: quote.connectionURL, keysets: quote.mint.keysets)
         let result: CashuSwift.IssueResult
         let event: Event
 

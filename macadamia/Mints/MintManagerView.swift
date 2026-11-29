@@ -25,6 +25,9 @@ struct MintManagerView: View {
     @State private var refreshStates = [UUID: RefreshState]()
     
     @State private var newMintURLString = ""
+    @State private var addingTask: Task<Void, Never>?
+    @State private var pendingConnection: MintConnections.Change?
+    @State private var openedMint: Mint?
     @State private var showAlert: Bool = false
     @State private var currentAlert: AlertDetail?
 
@@ -118,6 +121,23 @@ struct MintManagerView: View {
                             .onSubmit {
                                 addMint(urlString: newMintURLString)
                             }
+                            .disabled(addingTask != nil || pendingConnection != nil)
+                        if addingTask != nil {
+                            HStack {
+                                ProgressView("Checking mint…")
+                                Spacer()
+                                Button("Cancel") { addingTask?.cancel() }
+                            }
+                        }
+                        if let change = pendingConnection {
+                            MintConnectionConfirmation(change: change) { useAddress in
+                                do {
+                                    try change.apply(in: modelContext, useNewAddress: useAddress)
+                                    pendingConnection = nil
+                                    finishAdding(change.mint)
+                                } catch { displayAlert(alert: AlertDetail(with: error)) }
+                            }
+                        }
                     } footer: {
                         Text("""
                              Enter a URL to add a new mint to the wallet, hit Return to save. 
@@ -133,6 +153,13 @@ struct MintManagerView: View {
                 }
                 // Value links let the stack own the pushed views, so re-renders of this list can't rebuild or pop them.
                 .navigationDestination(for: MintDiscovery.Route.self) { _ in MintDiscovery() }
+                .navigationDestination(item: $openedMint) { mint in
+                    MintInfoView(mint: mint, onRemove: {
+                        sortedMintsOfActiveWallet.setHidden(true, for: mint)
+                        try? modelContext.save()
+                        if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
+                    })
+                }
                 .navigationTitle("Mints")
                 .alert(isPresented: $showAlert) {
                     Alert(
@@ -179,7 +206,7 @@ struct MintManagerView: View {
     }
 
     func addMint(urlString: String) {
-        guard let activeWallet else {
+        guard let activeWallet, addingTask == nil, pendingConnection == nil else {
             return
         }
         
@@ -193,35 +220,27 @@ struct MintManagerView: View {
             return
         }
         
-        guard !activeWallet.mints.contains(where: { $0.url.matches(url) && $0.hidden == false }) else {
-            logger.warning("user tried to add a mint with a url that is already in the list of mints.")
-            displayAlert(alert: AlertDetail(title: String(localized: "Duplicate Mint"),
-                                            description: String(localized: """
-                                                         The mint you are trying to add is already \
-                                                         known to the wallet. Please add each mint only once.
-                                                         """)))
-            return
-        }
-
-        Task {
+        addingTask = Task {
+            defer { addingTask = nil }
             do {
-                try await Self.addMint(url: url, to: activeWallet, in: modelContext)
-                newMintURLString = ""
+                switch try await MintConnections.prepare(url: url, wallet: activeWallet, in: modelContext) {
+                case .ready(let mint): finishAdding(mint)
+                case .change(let change): pendingConnection = change
+                }
             } catch {
+                guard !Task.isCancelled else { return }
                 logger.error("could not add mint due to error \(error)")
                 displayAlert(alert: AlertDetail(with: error))
             }
         }
     }
 
-    /// Loads the mint, stores it in the wallet and publishes the updated mint-list backup.
-    @MainActor
-    static func addMint(url: URL, to wallet: Wallet, in context: ModelContext) async throws {
-        let sendableMint = try await CashuSwift.loadMint(url: url, session: try await NetworkController.shared.session(for: url))
-        _ = try AppSchemaV1.addMint(sendableMint, to: context)
-        MintListBackup.publishCurrentList(for: wallet)
+    private func finishAdding(_ mint: Mint) {
+        newMintURLString = ""
+        openedMint = mint
+        if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
     }
-    
+
     // fixes wrong indexing
     private func reIndex() {
         var current = 0

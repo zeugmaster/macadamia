@@ -18,9 +18,17 @@ enum MintListBackupError: Error {
     case rejected(String)
 }
 
-private struct MintListPayload: Codable {
+struct MintListPayload: Codable {
     let mints: [String]
     let timestamp: Int
+    var connections: [MintConnection]? = nil
+
+    var restoredConnections: [MintConnection] {
+        mints.compactMap { value in
+            guard let url = URL(string: value) else { return nil }
+            return connections?.first { $0.url.matches(url) } ?? MintConnection(url: url)
+        }
+    }
 }
 
 private struct Crypto: NIP44v2Encrypting {}
@@ -140,12 +148,13 @@ enum MintListBackup {
 
     /// Encrypts the mint list, publishes it and waits until at least one relay
     /// confirms it stored the event.
-    static func publish(mints: [URL], seedHex: String) async throws {
+    static func publish(mints: [URL], seedHex: String, connections: [MintConnection]? = nil) async throws {
         let keypair = try deriveKeypair(from: seedHex)
 
         let payload = MintListPayload(
             mints: mints.map(\.absoluteString),
-            timestamp: Int(Date().timeIntervalSince1970)
+            timestamp: Int(Date().timeIntervalSince1970),
+            connections: connections
         )
         let json = String(data: try JSONEncoder().encode(payload), encoding: .utf8)!
 
@@ -178,10 +187,10 @@ enum MintListBackup {
     /// has confirmed the event. Throws if no relay accepted it.
     @MainActor
     static func backUp(_ wallet: Wallet) async throws {
-        let urls = wallet.mints
+        let connections = wallet.mints
             .filter { $0.hidden == false }
             .sorted { ($0.userIndex ?? 0) < ($1.userIndex ?? 0) }
-            .map(\.url)
+            .map { MintConnection($0) }
         let seedHex = wallet.seed
         let walletID = wallet.walletID
         let status = MintListBackupStatus.shared
@@ -189,7 +198,7 @@ enum MintListBackup {
         status.beginBackup(for: walletID)
         defer { status.endBackup(for: walletID) }
 
-        try await publish(mints: urls, seedHex: seedHex)
+        try await publish(mints: connections.map(\.url), seedHex: seedHex, connections: connections)
         status.recordSuccess(for: walletID)
     }
 
@@ -217,7 +226,7 @@ enum MintListBackup {
         return RelayPool(relays: relays, delegate: delegate)
     }
 
-    static func retrieve(seedHex: String) async throws -> [URL] {
+    static func retrieve(seedHex: String) async throws -> [MintConnection] {
         let keypair = try deriveKeypair(from: seedHex)
 
         let pool = try await makePool()
@@ -273,7 +282,7 @@ enum MintListBackup {
         )
 
         let payload = try JSONDecoder().decode(MintListPayload.self, from: Data(decrypted.utf8))
-        return payload.mints.compactMap { URL(string: $0) }
+        return payload.restoredConnections
     }
 
     // MARK: - Private Helpers
