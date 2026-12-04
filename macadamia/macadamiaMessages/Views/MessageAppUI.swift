@@ -348,6 +348,10 @@ struct MessageSendView: View {
         url.queryItems = [URLQueryItem(name: "mint", value: mint.mintID.uuidString),
                           URLQueryItem(name: "amount", value: String(amount)),
                           URLQueryItem(name: "memo", value: memo)]
+        // The app hands the token back to this conversation when the user returns (MessagesViewController).
+        if let conversation = vc?.activeConversation {
+            MessagesHandoff.begin(conversation: conversation.localParticipantIdentifier)
+        }
         if let url = url.url { vc?.extensionContext?.open(url) }
     }
 
@@ -390,7 +394,7 @@ struct MessageSendView: View {
         vc?.requestPresentationStyle(.compact)
         
         do {
-            let message = try message(for: token)
+            let message = try Self.message(for: token, banner: selectedBanner)
             
             vc?.activeConversation?.insert(message)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -402,7 +406,7 @@ struct MessageSendView: View {
         }
     }
     
-    private func message(for token: CashuSwift.Token) throws -> MSMessage {
+    static func message(for token: CashuSwift.Token, banner selectedBanner: String = "") throws -> MSMessage {
         let tokenString = try token.serialize(to: .V4)
         
         guard let url = URL(string: "data:\(tokenString)") else {

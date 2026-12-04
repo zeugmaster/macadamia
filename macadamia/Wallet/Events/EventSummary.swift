@@ -262,7 +262,7 @@ struct SendEventView: View {
             // NUT-01 mandates lowercase unit codes on the wire. Our
             // `currencyCode` returns uppercase for fiat (for display), so
             // lowercase it here when feeding the token wire format.
-            return CashuSwift.Token(proofs: [mints.first!.url.absoluteString: proofs],
+            return CashuSwift.Token(proofs: [mints.first!.publicURL.absoluteString: proofs],
                                     unit: event.currencyUnit.currencyCode.lowercased(),
                                     memo: event.memo)
         }
@@ -314,8 +314,7 @@ struct SendEventView: View {
                     }
                     .disabled(recovering)
                     if recovering { ProgressView() }
-                    if let recoveryError { Text(recoveryError).foregroundStyle(.secondary) }
-                } else if let proofs = event.proofs {
+                } else if let proofs = event.proofs, !proofs.isEmpty {
                         switch tokenState {
                         case .unknown:
                             Button {
@@ -343,6 +342,9 @@ struct SendEventView: View {
                     }
             }
             
+            if let recoveryError {
+                Text(recoveryError).foregroundStyle(.secondary)
+            }
             if let token {
                 TokenShareView(token: token)
             }
@@ -351,9 +353,10 @@ struct SendEventView: View {
     
     private func checkTokenState(with proofs:[Proof]) {
         
+        // Check through the mint's chosen connection, not the public address written into the token.
         guard let proofs = token?.proofsByMint.first?.value,
               let mintURLString = token?.proofsByMint.first?.key,
-              let url = URL(string: mintURLString) else {
+              let url = event.mints?.first?.url ?? URL(string: mintURLString) else {
             return
         }
         

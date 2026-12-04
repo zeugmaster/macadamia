@@ -351,12 +351,14 @@ struct RequestPay: View {
                 let token = try await AppSchemaV1.createToken(mint: selectedMint, activeWallet: activeWallet,
                     amount: amount, unit: unit, memo: requestMemo ?? "", modelContext: modelContext,
                     lockingKey: paymentRequest.lockingCondition?.data)
+                // Name the mint the way the request does, so the receiver recognizes it.
+                let requested = (paymentRequest.mints ?? []).compactMap(URL.init(string:)).first(where: selectedMint.recognizes)
                 payload = CashuSwift.PaymentRequestPayload(id: paymentRequest.paymentId, memo: requestMemo,
-                    mint: selectedMint.url.absoluteString, unit: token.unit,
+                    mint: (requested ?? selectedMint.publicURL).absoluteString, unit: token.unit,
                     proofs: token.proofsByMint.values.flatMap { $0 })
-            } catch is AppSchemaV1.SendError {
+            } catch let error as AppSchemaV1.SendError {
                 buttonState = .fail(String(localized: "Pending"))
-                displayAlert(alert: AlertDetail(with: AppSchemaV1.SendError.pending))
+                displayAlert(alert: AlertDetail(with: error))
                 return
             } catch {
                 failAndReset(with: AlertDetail(with: error))

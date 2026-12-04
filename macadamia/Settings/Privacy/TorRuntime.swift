@@ -50,7 +50,8 @@ final class TorRuntime {
         // Cancel a waiting request promptly without cancelling other requests' bootstrap.
         while completedAttempt != id {
             try Task.checkCancellation()
-            guard attempt == id else { throw CancellationError() }
+            // Superseded by suspension: report it as a connection problem, not as this caller's cancellation.
+            guard attempt == id else { throw NetworkController.Error.unavailable }
             try await Task.sleep(for: .milliseconds(100))
         }
         try Task.checkCancellation()
@@ -66,8 +67,8 @@ final class TorRuntime {
         closeControlConnection()
         socksEndpoint = nil
         established = false
-        network.invalidateSessions()
-        network.torState = thread == nil ? .stopped : .reconnecting
+        network.invalidateTorSession()
+        network.torState = thread == nil ? .stopped : thread?.isFinished == true ? .restartRequired : .reconnecting
     }
 
     func resume() {
@@ -161,9 +162,11 @@ final class TorRuntime {
             closeControlConnection()
             established = false
             socksEndpoint = nil
-            if foreground { network.torState = .unavailable }
+            // Tor cannot be started twice in one process.
+            let stopped = thread?.isFinished == true
+            if foreground { network.torState = stopped ? .restartRequired : .unavailable }
             if error is CancellationError { throw error }
-            throw NetworkController.Error.unavailable
+            throw stopped ? NetworkController.Error.restartRequired : .unavailable
         }
     }
 

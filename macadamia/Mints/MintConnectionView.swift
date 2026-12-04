@@ -1,35 +1,17 @@
 import SwiftData
 import SwiftUI
 
-struct MintConnectionConfirmation: View {
-    let change: MintConnections.Change
-    let complete: (Bool) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("\(change.mint.displayName) is already in your wallet")
-                .font(.headline)
-            Text("Use this address for future connections? Your balance and history stay together.")
-                .foregroundStyle(.secondary)
-            Text(change.address.absoluteString)
-                .font(.footnote)
-                .textSelection(.enabled)
-            Button("Use this address") { complete(true) }
-            Button("Keep current address") { complete(false) }
-        }
-        .buttonStyle(.borderless)
-    }
-}
-
+/// Stays on screen after a change: this view is pushed by a destination link in a List,
+/// where reading `dismiss` can spin the main thread (see MintManagerView navigation notes).
 struct MintConnectionView: View {
     let mint: Mint
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
     @State private var address = ""
     @State private var advertised: [URL] = []
     @State private var task: Task<Void, Never>?
-    @State private var pending: MintConnections.Change?
     @State private var errorMessage: String?
+    @State private var showAlert = false
+    @State private var currentAlert: AlertDetail?
 
     private var addresses: [URL] {
         (mint.connectionAddresses + advertised).reduce(into: []) { result, url in
@@ -49,7 +31,7 @@ struct MintConnectionView: View {
                         }
                         .foregroundStyle(.primary)
                     }
-                    .disabled(task != nil || pending != nil)
+                    .disabled(task != nil)
                     .accessibilityLabel(url.absoluteString)
                     .accessibilityValue(mint.url.matches(url) ? String(localized: "Selected") : "")
                 }
@@ -59,7 +41,7 @@ struct MintConnectionView: View {
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .disabled(task != nil || pending != nil)
+                    .disabled(task != nil)
                     .onSubmit {
                         guard let url = URL.fromUserInput(address) else {
                             errorMessage = NetworkController.Error.invalidURL.localizedDescription
@@ -74,20 +56,6 @@ struct MintConnectionView: View {
                         Button("Cancel") { task?.cancel() }
                     }
                 }
-                if let pending {
-                    MintConnectionConfirmation(change: pending) { useAddress in
-                        do {
-                            if useAddress {
-                                try pending.apply(in: modelContext)
-                                if let wallet = mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
-                            }
-                            dismiss()
-                        } catch {
-                            self.pending = nil
-                            errorMessage = error.localizedDescription
-                        }
-                    }
-                }
                 if let errorMessage {
                     Text(errorMessage).foregroundStyle(.secondary)
                     Button("Retry") {
@@ -100,6 +68,7 @@ struct MintConnectionView: View {
         }
         .navigationTitle("Connection address")
         .navigationBarTitleDisplayMode(.inline)
+        .alertView(isPresented: $showAlert, currentAlert: currentAlert)
         .task {
             guard let info = try? await mint.loadInfo() else { return }
             advertised = (info.urls ?? []).compactMap { value in
@@ -112,19 +81,35 @@ struct MintConnectionView: View {
     }
 
     private func choose(_ url: URL) {
-        guard let wallet = mint.wallet, task == nil, pending == nil else { return }
+        guard let wallet = mint.wallet, task == nil else { return }
         address = url.absoluteString
         errorMessage = nil
         task = Task {
             defer { task = nil }
             do {
                 switch try await MintConnections.prepare(url: url, wallet: wallet, in: modelContext, replacing: mint) {
-                case .ready: dismiss()
-                case .change(let change): pending = change
+                case .ready: address = ""
+                case .change(let change):
+                    currentAlert = AlertDetail(title: String(localized: "Change connection address?"),
+                        description: String(localized: "Use this address for future connections? Your balance and history stay together.")
+                            + "\n\n" + change.address.absoluteString,
+                        primaryButton: AlertButton(title: String(localized: "Use this address"), action: { apply(change, useNewAddress: true) }),
+                        secondaryButton: AlertButton(title: String(localized: "Keep current address"), action: { apply(change, useNewAddress: false) }))
+                    showAlert = true
                 }
             } catch {
                 if !Task.isCancelled { errorMessage = error.localizedDescription }
             }
+        }
+    }
+
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            address = ""
+            if let wallet = mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

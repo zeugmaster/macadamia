@@ -123,6 +123,10 @@ struct SendView: View {
                 
                 if let token {
                     TokenShareView(token: token)
+                    if initialMintID != nil, MessagesHandoff.isWaiting {
+                        Text("Switch back to Messages to add this ecash to your conversation.")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 50)
                     .listRowBackground(Color.clear)
@@ -203,10 +207,13 @@ struct SendView: View {
                                                           memo: tokenMemo,
                                                           modelContext: modelContext,
                                                           lockingKey: pubkey)
+                if initialMintID != nil, let serialized = try? token?.serialize(to: .V4) {
+                    MessagesHandoff.complete(token: serialized)
+                }
                 buttonState = .success()
-            } catch is AppSchemaV1.SendError {
+            } catch let error as AppSchemaV1.SendError {
                 buttonState = .fail(String(localized: "Pending"))
-                displayAlert(alert: AlertDetail(with: AppSchemaV1.SendError.pending))
+                displayAlert(alert: AlertDetail(with: error))
             } catch {
                 logger.error("error when preparing send \(error)")
                 displayAlert(alert: AlertDetail(with: error))

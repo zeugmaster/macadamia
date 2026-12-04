@@ -62,7 +62,7 @@ final class MintConnectionTests: XCTestCase {
         try change.apply(in: container.mainContext, useNewAddress: false)
         XCTAssertFalse(mint.hidden, "keeping the current address still restores a removed mint")
         XCTAssertEqual(mint.url, original.url)
-        XCTAssertFalse(mint.recognizes(alternate.url))
+        XCTAssertTrue(mint.recognizes(alternate.url), "keeping the current address still remembers the verified one")
         mint.keysets[0].derivationCounter = 29 // a payment advanced it during verification
         try change.apply(in: container.mainContext)
         XCTAssertEqual(mint.url, alternate.url)

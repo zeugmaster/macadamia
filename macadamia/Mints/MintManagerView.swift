@@ -26,8 +26,6 @@ struct MintManagerView: View {
     
     @State private var newMintURLString = ""
     @State private var addingTask: Task<Void, Never>?
-    @State private var pendingConnection: MintConnections.Change?
-    @State private var openedMint: Mint?
     @State private var showAlert: Bool = false
     @State private var currentAlert: AlertDetail?
 
@@ -121,21 +119,12 @@ struct MintManagerView: View {
                             .onSubmit {
                                 addMint(urlString: newMintURLString)
                             }
-                            .disabled(addingTask != nil || pendingConnection != nil)
+                            .disabled(addingTask != nil)
                         if addingTask != nil {
                             HStack {
                                 ProgressView("Checking mint…")
                                 Spacer()
                                 Button("Cancel") { addingTask?.cancel() }
-                            }
-                        }
-                        if let change = pendingConnection {
-                            MintConnectionConfirmation(change: change) { useAddress in
-                                do {
-                                    try change.apply(in: modelContext, useNewAddress: useAddress)
-                                    pendingConnection = nil
-                                    finishAdding(change.mint)
-                                } catch { displayAlert(alert: AlertDetail(with: error)) }
                             }
                         }
                     } footer: {
@@ -153,21 +142,8 @@ struct MintManagerView: View {
                 }
                 // Value links let the stack own the pushed views, so re-renders of this list can't rebuild or pop them.
                 .navigationDestination(for: MintDiscovery.Route.self) { _ in MintDiscovery() }
-                .navigationDestination(item: $openedMint) { mint in
-                    MintInfoView(mint: mint, onRemove: {
-                        sortedMintsOfActiveWallet.setHidden(true, for: mint)
-                        try? modelContext.save()
-                        if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
-                    })
-                }
                 .navigationTitle("Mints")
-                .alert(isPresented: $showAlert) {
-                    Alert(
-                        title: Text(currentAlert?.title ?? "Error"),
-                        message: Text(currentAlert?.alertDescription ?? "An unknown error occurred"),
-                        dismissButton: .default(Text("OK"))
-                    )
-                }
+                .alertView(isPresented: $showAlert, currentAlert: currentAlert)
                 .onAppear {
                     calculateBalanceStrings()
                     reIndex()
@@ -206,7 +182,7 @@ struct MintManagerView: View {
     }
 
     func addMint(urlString: String) {
-        guard let activeWallet, addingTask == nil, pendingConnection == nil else {
+        guard let activeWallet, addingTask == nil else {
             return
         }
         
@@ -219,13 +195,25 @@ struct MintManagerView: View {
                                                          """)))
             return
         }
-        
+
+        guard !activeWallet.mints.contains(where: { $0.url.matches(url) && $0.hidden == false }) else {
+            logger.warning("user tried to add a mint with a url that is already in the list of mints.")
+            displayAlert(alert: AlertDetail(title: String(localized: "Duplicate Mint"),
+                                            description: String(localized: """
+                                                         The mint you are trying to add is already \
+                                                         known to the wallet. Please add each mint only once.
+                                                         """)))
+            return
+        }
+
         addingTask = Task {
             defer { addingTask = nil }
             do {
                 switch try await MintConnections.prepare(url: url, wallet: activeWallet, in: modelContext) {
-                case .ready(let mint): finishAdding(mint)
-                case .change(let change): pendingConnection = change
+                case .ready: finishAdding()
+                case .change(let change):
+                    displayAlert(alert: AlertDetail(change: change,
+                        use: { apply(change, useNewAddress: true) }, keep: { apply(change, useNewAddress: false) }))
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -235,9 +223,15 @@ struct MintManagerView: View {
         }
     }
 
-    private func finishAdding(_ mint: Mint) {
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            finishAdding()
+        } catch { displayAlert(alert: AlertDetail(with: error)) }
+    }
+
+    private func finishAdding() {
         newMintURLString = ""
-        openedMint = mint
         if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
     }
 

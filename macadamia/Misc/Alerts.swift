@@ -28,10 +28,20 @@ struct AlertDetail {
         self.tertiaryButton = tertiaryButton
     }
     
+    /// Asks whether a verified address of a known mint becomes its connection address; either way it is remembered.
+    @MainActor
+    init(change: MintConnections.Change, use: @escaping () -> Void, keep: @escaping () -> Void) {
+        self.init(title: String(localized: "\(change.mint.displayName) is already in your wallet"),
+                  description: String(localized: "Use this address for future connections? Your balance and history stay together.")
+                      + "\n\n" + change.address.absoluteString,
+                  primaryButton: AlertButton(title: String(localized: "Use this address"), action: use),
+                  secondaryButton: AlertButton(title: String(localized: "Keep current address"), action: keep))
+    }
+
     init(with error: Swift.Error) {
         switch error {
         case let connectionError as MintConnections.Error:
-            self = AlertDetail(title: String(localized: "Could not change connection"), description: connectionError.localizedDescription)
+            self = AlertDetail(title: String(localized: "Could not verify address"), description: connectionError.localizedDescription)
         case let cashuError as CashuError:
             switch cashuError {
             case .networkError:

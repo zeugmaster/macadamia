@@ -45,6 +45,9 @@ extension AppSchemaV1.Mint {
         }
     }
 
+    /// Tokens, payment requests and backups name an address other wallets can reach; onion is a private connection choice.
+    var publicURL: URL { connectionAddresses.first { !NetworkController.isOnion($0) } ?? url }
+
     func recognizes(_ address: URL) -> Bool {
         connectionAddresses.contains { $0.matches(address) }
     }
@@ -102,10 +105,9 @@ enum MintConnections {
         let address: URL
         let keysets: [CashuSwift.Keyset]?
 
+        /// Keeping the current address still remembers the verified one, so tokens naming it can be redeemed.
         func apply(in context: ModelContext, useNewAddress: Bool = true) throws {
             guard mint.wallet?.active == true, !mint.isDeleted else { throw Error.walletChanged }
-            let address = useNewAddress ? self.address : mint.url
-            let keysets = useNewAddress ? self.keysets : nil
             _ = try NetworkController.route(for: address, torOnly: NetworkController.shared.torOnly)
             if let keysets {
                 let candidate = CashuSwift.Mint(url: address, keysets: keysets)
@@ -116,7 +118,8 @@ enum MintConnections {
             } else if !mint.recognizes(address) {
                 throw Error.unverifiedAddress
             }
-            let addresses = mint.connectionAddresses
+            let addresses = mint.connectionAddresses + (mint.recognizes(address) ? [] : [address])
+            let primary = useNewAddress ? address : mint.url
             // Pin legacy pending events before changing the address they previously inherited.
             for event in mint.events ?? [] where [.pendingMint, .pendingMelt, .pendingTransfer].contains(event.kind) {
                 var endpoints = event.connectionURLs ?? [:]
@@ -126,8 +129,8 @@ enum MintConnections {
                 }
             }
             if let keysets { mint.mergeKeysets(keysets) }
-            mint.url = address
-            mint.alternateURLs = addresses.filter { !$0.matches(address) }
+            mint.url = primary
+            mint.alternateURLs = addresses.filter { !$0.matches(primary) }
             if mint.hidden, let wallet = mint.wallet { wallet.mints.setHidden(false, for: mint) }
             do { try context.save() } catch { context.rollback(); throw error }
         }
@@ -156,8 +159,12 @@ enum MintConnections {
         }
         let collisions = wallet.mints.keysetCollisions(with: candidate) ?? []
         if let known = collisions.first {
-            guard collisions.count == 1, expected == nil || expected?.mintID == known.mintID,
-                  sharesKeys(known.keysets, candidate.keysets) else { throw Error.unverifiedAddress }
+            guard collisions.count == 1, sharesKeys(known.keysets, candidate.keysets) else {
+                // Same keyset IDs with different keys: a different mint, possibly imitating one of yours.
+                guard expected == nil else { throw Error.unverifiedAddress }
+                throw AppSchemaV1.keysetCollisionError(collisions)
+            }
+            guard expected == nil || expected?.mintID == known.mintID else { throw Error.unverifiedAddress }
             if !known.recognizes(url) {
                 // Never trust a claim made only by the candidate: public metadata is copyable.
                 let trusted = CashuSwift.Mint(known)

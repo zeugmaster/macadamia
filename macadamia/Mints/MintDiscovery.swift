@@ -276,27 +276,10 @@ struct MintDiscovery: View {
     @State private var adding = Set<String>()
     @State private var showAlert = false
     @State private var currentAlert: AlertDetail?
-    @State private var pendingConnection: MintConnections.Change?
-    @State private var openedMint: Mint?
 
     var body: some View {
         let addedIDs = DiscoveredMint.addedIDs(in: walletMints)
         List {
-            if let change = pendingConnection {
-                Section {
-                    MintConnectionConfirmation(change: change) { useAddress in
-                        do {
-                            try change.apply(in: modelContext, useNewAddress: useAddress)
-                            pendingConnection = nil
-                            finishAdding(change.mint)
-                        } catch {
-                            currentAlert = AlertDetail(with: error)
-                            showAlert = true
-                        }
-                    }
-                }
-            }
-
             Section {
                 ForEach(mints ?? []) { mint in
                     let added = addedIDs.contains(mint.id)
@@ -308,7 +291,7 @@ struct MintDiscovery: View {
                             Button { add(mint) } label: {
                                 Label("Add", systemImage: "plus")
                             }
-                            .disabled(!adding.isEmpty || pendingConnection != nil)
+                            .disabled(!adding.isEmpty)
                             .tint(.gray)
                         }
                     }
@@ -337,13 +320,6 @@ struct MintDiscovery: View {
         }
         .navigationTitle("Discover Mints")
         .alertView(isPresented: $showAlert, currentAlert: currentAlert)
-        .navigationDestination(item: $openedMint) { known in
-            MintInfoView(mint: known, onRemove: {
-                known.hidden = true
-                try? modelContext.save()
-                if let wallet = known.wallet { MintListBackup.publishCurrentList(for: wallet) }
-            })
-        }
     }
 
     private func sourcesFooter(_ mints: [DiscoveredMint]) -> some View {
@@ -365,20 +341,29 @@ struct MintDiscovery: View {
         withAnimation { mints = result }
     }
 
-    private func finishAdding(_ mint: Mint) {
-        if let wallet = mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
-        openedMint = mint
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            if let wallet = change.mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
+        } catch {
+            currentAlert = AlertDetail(with: error)
+            showAlert = true
+        }
     }
 
     private func add(_ mint: DiscoveredMint) {
-        guard let wallet = wallets.first, pendingConnection == nil, adding.isEmpty else { return }
+        guard let wallet = wallets.first, adding.isEmpty else { return }
         adding.insert(mint.id)
         Task {
             defer { adding.remove(mint.id) }
             do {
                 switch try await MintConnections.prepare(url: mint.url, wallet: wallet, in: modelContext) {
-                case .ready(let known): finishAdding(known)
-                case .change(let change): pendingConnection = change
+                case .ready(let known):
+                    if let wallet = known.wallet { MintListBackup.publishCurrentList(for: wallet) }
+                case .change(let change):
+                    currentAlert = AlertDetail(change: change, use: { apply(change, useNewAddress: true) },
+                                               keep: { apply(change, useNewAddress: false) })
+                    showAlert = true
                 }
             } catch {
                 logger.error("could not add discovered mint \(mint.url.absoluteString): \(error)")

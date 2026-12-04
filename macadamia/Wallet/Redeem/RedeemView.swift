@@ -272,19 +272,18 @@ struct RedeemView<AdditionalControls: View>: View {
                     redeem()
                 case .change(let change):
                     buttonState = .idle(String(localized: "Add and Redeem"), action: { addAndRedeem(mintURLstring: mintURLstring) })
-                    displayAlert(alert: AlertDetail(
-                        title: String(localized: "This mint is already in your wallet"),
-                        description: String(localized: "Use this address for future connections? Your balance and history stay together."),
-                        primaryButton: AlertButton(title: String(localized: "Use this address"), action: {
-                            do {
-                                try change.apply(in: modelContext)
-                                #if !APP_EXTENSION
-                                MintListBackup.publishCurrentList(for: wallet)
-                                #endif
-                                redeem()
-                            } catch { displayAlert(alert: AlertDetail(with: error)) }
-                        }),
-                        secondaryButton: AlertButton(title: String(localized: "Keep current address"), role: .cancel, action: {})))
+                    // Either choice remembers the token's address, so the token becomes redeemable.
+                    @MainActor func apply(useNewAddress: Bool) {
+                        do {
+                            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+                            #if !APP_EXTENSION
+                            MintListBackup.publishCurrentList(for: wallet)
+                            #endif
+                            redeem()
+                        } catch { displayAlert(alert: AlertDetail(with: error)) }
+                    }
+                    displayAlert(alert: AlertDetail(change: change, use: { apply(useNewAddress: true) },
+                                                    keep: { apply(useNewAddress: false) }))
                 }
 
             } catch {

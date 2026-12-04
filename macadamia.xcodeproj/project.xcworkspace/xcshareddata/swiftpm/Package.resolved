@@ -78,7 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/cashu-swift.git",
       "state" : {
-        "revision" : "894dee7d20fd00d09a9ba3ae0314bc2bf6524b9f"
+        "revision" : "948cdbffe3f7cbf59c181f160ecdb97a69da5a70",
+        "version" : "0.6.0"
       }
     },
     {

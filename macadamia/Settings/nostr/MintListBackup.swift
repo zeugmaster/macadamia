@@ -26,7 +26,7 @@ struct MintListPayload: Codable {
     var restoredConnections: [MintConnection] {
         mints.compactMap { value in
             guard let url = URL(string: value) else { return nil }
-            return connections?.first { $0.url.matches(url) } ?? MintConnection(url: url)
+            return connections?.first { ([$0.url] + $0.alternateURLs).contains { $0.matches(url) } } ?? MintConnection(url: url)
         }
     }
 }
@@ -187,10 +187,10 @@ enum MintListBackup {
     /// has confirmed the event. Throws if no relay accepted it.
     @MainActor
     static func backUp(_ wallet: Wallet) async throws {
-        let connections = wallet.mints
+        let mints = wallet.mints
             .filter { $0.hidden == false }
             .sorted { ($0.userIndex ?? 0) < ($1.userIndex ?? 0) }
-            .map { MintConnection($0) }
+        let connections = mints.map { MintConnection($0) }
         let seedHex = wallet.seed
         let walletID = wallet.walletID
         let status = MintListBackupStatus.shared
@@ -198,7 +198,8 @@ enum MintListBackup {
         status.beginBackup(for: walletID)
         defer { status.endBackup(for: walletID) }
 
-        try await publish(mints: connections.map(\.url), seedHex: seedHex, connections: connections)
+        // Older wallets read only `mints`, so it names addresses they can reach.
+        try await publish(mints: mints.map(\.publicURL), seedHex: seedHex, connections: connections)
         status.recordSuccess(for: walletID)
     }
 

@@ -60,6 +60,84 @@ final class SendRecoveryTests: XCTestCase {
         XCTAssertEqual(stub.requests.map { $0.url!.path }, ["/v1/swap", "/v1/restore"])
     }
 
+    nonisolated private static func checkstate(_ request: URLRequest, state: String) throws -> Data {
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        let ys = try XCTUnwrap(body["Ys"] as? [String])
+        return try JSONSerialization.data(withJSONObject: ["states": ys.map { ["Y": $0, "state": state] }])
+    }
+
+    func testMintRejectionReleasesInputsImmediately() async throws {
+        let stub = try MintHTTPStub { request in
+            switch request.url?.path {
+            case "/v1/swap": return Data(#"{"detail":"Transaction is not balanced.","code":11002}"#.utf8)
+            case "/v1/checkstate": return try Self.checkstate(request, state: "UNSPENT")
+            default: XCTFail("Unexpected request \(request.url!)"); throw URLError(.badURL)
+            }
+        }
+        defer { stub.remove() }
+        let (container, wallet, mint, proof) = try wallet(at: stub.url)
+        do {
+            _ = try await AppSchemaV1.createToken(mint: mint, activeWallet: wallet, amount: 3, unit: .sat,
+                memo: "", modelContext: container.mainContext, lockingKey: nil, network: await stub.network)
+            XCTFail("Expected the mint's rejection")
+        } catch { XCTAssertFalse(error is AppSchemaV1.SendError, "a refused swap is not ambiguous: \(error)") }
+        XCTAssertEqual(proof.state, .valid)
+        let event = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Event>()).first)
+        XCTAssertNil(event.sendContextData)
+        XCTAssertFalse(event.visible)
+        XCTAssertTrue(event.proofs?.isEmpty ?? true)
+        XCTAssertEqual(mint.balance(for: .sat), 8)
+    }
+
+    func testRecoveryReleasesInputsOnlyOnceNoRequestCanStillArrive() async throws {
+        let stub = try MintHTTPStub { request in
+            switch request.url?.path {
+            case "/v1/swap": throw URLError(.timedOut)
+            case "/v1/restore": return Data(#"{"outputs":[],"signatures":[]}"#.utf8)
+            case "/v1/checkstate": return try Self.checkstate(request, state: "UNSPENT")
+            default: XCTFail("Unexpected request \(request.url!)"); throw URLError(.badURL)
+            }
+        }
+        defer { stub.remove() }
+        let (container, wallet, mint, proof) = try wallet(at: stub.url)
+        let network = stub.network
+        do {
+            _ = try await AppSchemaV1.createToken(mint: mint, activeWallet: wallet, amount: 3, unit: .sat,
+                memo: "", modelContext: container.mainContext, lockingKey: nil, network: network)
+            XCTFail("Expected pending send")
+        } catch { XCTAssertEqual(error as? AppSchemaV1.SendError, .pending) }
+        let event = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Event>()).first)
+        do {
+            _ = try await AppSchemaV1.recoverSend(event: event, modelContext: container.mainContext, network: network)
+            XCTFail("A recent send may still reach the mint")
+        } catch { XCTAssertEqual(error as? AppSchemaV1.SendError, .notYet) }
+        XCTAssertEqual(proof.state, .pending)
+        XCTAssertNotNil(event.sendContextData)
+
+        event.date = Date().addingTimeInterval(-NetworkController.requestLifetime - 1)
+        do {
+            _ = try await AppSchemaV1.recoverSend(event: event, modelContext: container.mainContext, network: network)
+            XCTFail("Expected release")
+        } catch { XCTAssertEqual(error as? AppSchemaV1.SendError, .released) }
+        XCTAssertEqual(proof.state, .valid)
+        XCTAssertNil(event.sendContextData)
+        XCTAssertFalse(event.visible)
+        XCTAssertEqual(mint.balance(for: .sat), 8)
+    }
+
+    func testTokensNameAPublicAddressWhenConnectingThroughOnion() async throws {
+        let onion = URL(string: "http://" + String(repeating: "b", count: 56) + ".onion")!
+        let publicAddress = URL(string: "https://public.invalid")!
+        let (container, wallet, mint, _) = try wallet(at: onion)
+        mint.alternateURLs = [publicAddress]
+        XCTAssertEqual(mint.publicURL, publicAddress)
+        let token = try await AppSchemaV1.createToken(mint: mint, activeWallet: wallet, amount: 8, unit: .sat,
+            memo: "", modelContext: container.mainContext, lockingKey: nil)
+        XCTAssertEqual(Array(token.proofsByMint.keys), [publicAddress.absoluteString])
+        mint.alternateURLs = nil
+        XCTAssertEqual(mint.publicURL, onion, "an onion-only mint has no other address to name")
+    }
+
     func testAddressSwitchDuringBootstrapKeepsSendOnOriginalEndpoint() async throws {
         let stub = try MintHTTPStub { _ in throw URLError(.timedOut) }
         let alternate = try MintHTTPStub { _ in XCTFail("In-flight send switched address"); throw URLError(.badURL) }

@@ -36,6 +36,32 @@ final class NetworkRoutingTests: XCTestCase {
         XCTAssertEqual(try NetworkController.route(for: URL(string: "https://1.1.1.1")!, torOnly: true), .tor)
     }
 
+    func testLocalPlainHTTPWorksOnlyOutsideTorOnly() throws {
+        for address in ["http://localhost:3338", "http://192.168.1.2:3338", "ws://relay.local"] {
+            XCTAssertEqual(try NetworkController.route(for: URL(string: address)!, torOnly: false), .direct, address)
+            XCTAssertThrowsError(try NetworkController.route(for: URL(string: address)!, torOnly: true), address)
+        }
+    }
+
+    func testSuspendingTorKeepsDirectRequestsAndTorOnlyStopsThem() async throws {
+        let network = controller()
+        network.torEndpoint = { .hostPort(host: "127.0.0.1", port: 9050) }
+        defer { network.invalidateSessions() }
+        let direct = try await network.session(for: publicURL)
+        let tor = try await network.session(for: onionURL)
+        network.invalidateTorSession()
+        let directAfterSuspend = try await network.session(for: publicURL)
+        XCTAssertTrue(directAfterSuspend === direct, "backgrounding must not cancel direct requests")
+        let torAfterSuspend = try await network.session(for: onionURL)
+        XCTAssertFalse(torAfterSuspend === tor)
+        network.setTorOnly(true)
+        let routed = try await network.session(for: publicURL)
+        XCTAssertTrue(routed === torAfterSuspend, "Tor only must replace the direct session")
+        network.setTorOnly(false)
+        let onion = try await network.session(for: onionURL)
+        XCTAssertTrue(onion === torAfterSuspend, "turning Tor only off leaves Tor requests running")
+    }
+
     func testBareOnionInputUsesTorWithoutChangingExplicitMintIdentity() throws {
         let host = onionURL.host!
         XCTAssertEqual(URL.fromUserInput(host)?.scheme, "http")

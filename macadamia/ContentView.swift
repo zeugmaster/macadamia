@@ -82,7 +82,12 @@ struct ContentView: View {
                     .tag(Tab.settings)
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if network.torOnly { TorStatusView() }
+                // Only while requests have to wait; a working connection needs no banner.
+                if network.torOnly, network.torState != .connected {
+                    TorStatusView()
+                        .padding(.horizontal)
+                        .padding(.vertical, 6)
+                }
             }
             .persistentSystemOverlays(.hidden)
             .background(Color.black)

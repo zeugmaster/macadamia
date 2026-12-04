@@ -14,7 +14,7 @@ struct TorSettingsView: View {
                 Section { TorStatusView() }
             }
         }
-        .navigationTitle("Privacy")
+        .navigationTitle("Network")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -35,12 +35,16 @@ struct TorStatusView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if network.torState == .connecting || network.torState == .reconnecting {
-                ProgressView().controlSize(.small)
-            } else {
-                Image(systemName: network.torState == .connected ? "checkmark.shield" : "network")
+            // Combine only the status, so Retry stays its own VoiceOver element.
+            HStack(spacing: 8) {
+                if network.torState == .connecting || network.torState == .reconnecting {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: network.torState == .connected ? "checkmark.shield" : "network")
+                }
+                Text(network.torState.label)
             }
-            Text(network.torState.label)
+            .accessibilityElement(children: .combine)
             if network.torState == .unavailable {
                 Spacer()
                 Button("Retry") { TorRuntime.shared.resume() }
@@ -48,8 +52,5 @@ struct TorStatusView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .padding(.horizontal)
-        .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 }

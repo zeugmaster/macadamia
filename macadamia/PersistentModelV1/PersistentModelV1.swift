@@ -882,6 +882,10 @@ enum AppSchemaV1: VersionedSchema {
         }
     }
     
+    static func keysetCollisionError(_ colliding: [Mint]) -> macadamiaError {
+        .mintVerificationError("This mint's keysets collide with \(colliding.map(\.displayName).joined(separator: ", ")). It should not be used and might not be trustworthy.")
+    }
+
     @MainActor
     static func addMint(_ mint: MintRepresenting,
                         to context: ModelContext,
@@ -905,8 +909,8 @@ enum AppSchemaV1: VersionedSchema {
             return mint
         } else {
             // Hidden mints retain counters and proofs and must participate in identity checks.
-            if mints.keysetCollisions(with: mint) != nil {
-                throw MintConnections.Error.unverifiedAddress
+            if let colliding = mints.keysetCollisions(with: mint) {
+                throw keysetCollisionError(colliding)
             }
             
             let newMint = Mint(mint)
