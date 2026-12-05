@@ -18,9 +18,17 @@ enum MintListBackupError: Error {
     case rejected(String)
 }
 
-private struct MintListPayload: Codable {
+struct MintListPayload: Codable {
     let mints: [String]
     let timestamp: Int
+    var connections: [MintConnection]? = nil
+
+    var restoredConnections: [MintConnection] {
+        mints.compactMap { value in
+            guard let url = URL(string: value) else { return nil }
+            return connections?.first { ([$0.url] + $0.alternateURLs).contains { $0.matches(url) } } ?? MintConnection(url: url)
+        }
+    }
 }
 
 private struct Crypto: NIP44v2Encrypting {}
@@ -140,12 +148,13 @@ enum MintListBackup {
 
     /// Encrypts the mint list, publishes it and waits until at least one relay
     /// confirms it stored the event.
-    static func publish(mints: [URL], seedHex: String) async throws {
+    static func publish(mints: [URL], seedHex: String, connections: [MintConnection]? = nil) async throws {
         let keypair = try deriveKeypair(from: seedHex)
 
         let payload = MintListPayload(
             mints: mints.map(\.absoluteString),
-            timestamp: Int(Date().timeIntervalSince1970)
+            timestamp: Int(Date().timeIntervalSince1970),
+            connections: connections
         )
         let json = String(data: try JSONEncoder().encode(payload), encoding: .utf8)!
 
@@ -164,13 +173,13 @@ enum MintListBackup {
             .build(signedBy: keypair)
 
         let confirmation = PublishConfirmation(eventID: event.id)
-        let pool = try RelayPool(relayURLs: Set(relayURLs), delegate: confirmation)
-        try await waitForConnection(pool: pool, timeout: 10)
+        let pool = try await makePool(delegate: confirmation)
         defer { pool.disconnect() }
+        try await waitForConnection(pool: pool, timeout: 30)
 
         let connectedRelays = pool.relays.filter { $0.state == .connected }.count
         pool.publishEvent(event)
-        try await confirmation.waitForAcceptance(from: connectedRelays, timeout: 5)
+        try await confirmation.waitForAcceptance(from: connectedRelays, timeout: 20)
         backupLogger.info("Published mint list backup with \(mints.count) mint(s)")
     }
 
@@ -178,10 +187,10 @@ enum MintListBackup {
     /// has confirmed the event. Throws if no relay accepted it.
     @MainActor
     static func backUp(_ wallet: Wallet) async throws {
-        let urls = wallet.mints
+        let mints = wallet.mints
             .filter { $0.hidden == false }
             .sorted { ($0.userIndex ?? 0) < ($1.userIndex ?? 0) }
-            .map(\.url)
+        let connections = mints.map { MintConnection($0) }
         let seedHex = wallet.seed
         let walletID = wallet.walletID
         let status = MintListBackupStatus.shared
@@ -189,7 +198,8 @@ enum MintListBackup {
         status.beginBackup(for: walletID)
         defer { status.endBackup(for: walletID) }
 
-        try await publish(mints: urls, seedHex: seedHex)
+        // Older wallets read only `mints`, so it names addresses they can reach.
+        try await publish(mints: mints.map(\.publicURL), seedHex: seedHex, connections: connections)
         status.recordSuccess(for: walletID)
     }
 
@@ -206,11 +216,23 @@ enum MintListBackup {
         }
     }
 
-    static func retrieve(seedHex: String) async throws -> [URL] {
+    @MainActor
+    private static func makePool(delegate: RelayDelegate? = nil) async throws -> RelayPool {
+        var relays = Set<Relay>()
+        for url in relayURLs {
+            let session = try await NetworkController.shared.session(for: url)
+            try Task.checkCancellation()
+            relays.insert(try Relay(url: url, session: session))
+        }
+        return RelayPool(relays: relays, delegate: delegate)
+    }
+
+    static func retrieve(seedHex: String) async throws -> [MintConnection] {
         let keypair = try deriveKeypair(from: seedHex)
 
-        let pool = try RelayPool(relayURLs: Set(relayURLs))
-        try await waitForConnection(pool: pool, timeout: 10)
+        let pool = try await makePool()
+        defer { pool.disconnect() }
+        try await waitForConnection(pool: pool, timeout: 30)
 
         guard let filter = Filter(
             authors: [keypair.publicKey.hex],
@@ -261,7 +283,7 @@ enum MintListBackup {
         )
 
         let payload = try JSONDecoder().decode(MintListPayload.self, from: Data(decrypted.utf8))
-        return payload.mints.compactMap { URL(string: $0) }
+        return payload.restoredConnections
     }
 
     // MARK: - Private Helpers
