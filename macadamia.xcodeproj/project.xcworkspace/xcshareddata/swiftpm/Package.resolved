@@ -114,7 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/nostr-sdk-ios.git",
       "state" : {
-        "revision" : "5d0fe8a4d673bda3559f329e4d47a26a983aeb8f"
+        "revision" : "127207882042203559af4178fb494848699613b2",
+        "version" : "0.3.8"
       }
     },
     {

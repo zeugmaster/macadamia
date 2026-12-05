@@ -899,8 +899,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/zeugmaster/nostr-sdk-ios.git";
 			requirement = {
-				kind = revision;
-				revision = 5d0fe8a4d673bda3559f329e4d47a26a983aeb8f;
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.3.8;
 			};
 		};
 		70A000032F00000000000001 /* XCRemoteSwiftPackageReference "Tor.framework" */ = {
