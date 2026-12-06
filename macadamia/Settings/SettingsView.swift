@@ -38,6 +38,12 @@ struct SettingsView: View {
                     Text("Nostr")
                 }
                 
+                Section {
+                    NavigationLink("Network", destination: TorSettingsView())
+                } header: {
+                    Text("Privacy")
+                }
+
                 if hiddenMenuShowing {
                     Section {
                         NavigationLink(destination: WalletInfoListView()) { Text("Wallets") }

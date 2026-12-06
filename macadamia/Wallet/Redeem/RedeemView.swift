@@ -256,26 +256,40 @@ struct RedeemView<AdditionalControls: View>: View {
     // MARK: - ADD
     
     private func addAndRedeem(mintURLstring: String) {
-        guard let _ = activeWallet, let url = URL(string: mintURLstring) else {
+        guard let wallet = activeWallet, let url = URL(string: mintURLstring) else {
             return
         }
-        
+        if AlertDetail.asksBeforeAdding(url) {
+            displayAlert(alert: AlertDetail(torMint: { addAndRedeem(mintURLstring: mintURLstring) }))
+            return
+        }
+
         buttonState = .loading()
-        
+
         Task {
             do {
-                let sendableMint = try await CashuSwift.loadMint(url: url)
-                
-                try await MainActor.run {
-                    _ = try AppSchemaV1.addMint(sendableMint, to: modelContext)
-                    try modelContext.save()
-                    redeemLogger.info("adding mint \(sendableMint.url.absoluteString) while trying to redeem a token")
+                switch try await MintConnections.prepare(url: url, wallet: wallet, in: modelContext) {
+                case .ready:
                     #if !APP_EXTENSION
-                    if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
+                    MintListBackup.publishCurrentList(for: wallet)
                     #endif
                     redeem()
+                case .change(let change):
+                    buttonState = .idle(String(localized: "Add and Redeem"), action: { addAndRedeem(mintURLstring: mintURLstring) })
+                    // Either choice remembers the token's address, so the token becomes redeemable.
+                    @MainActor func apply(useNewAddress: Bool) {
+                        do {
+                            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+                            #if !APP_EXTENSION
+                            MintListBackup.publishCurrentList(for: wallet)
+                            #endif
+                            redeem()
+                        } catch { displayAlert(alert: AlertDetail(with: error)) }
+                    }
+                    displayAlert(alert: AlertDetail(change: change, use: { apply(useNewAddress: true) },
+                                                    keep: { apply(useNewAddress: false) }))
                 }
-                
+
             } catch {
                 buttonState = .fail()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -322,7 +336,7 @@ struct RedeemView<AdditionalControls: View>: View {
 
         // make sure the mint is known AND NOT HIDDEN
         guard let mint = activeWallet.mints.first(where: {
-                $0.url.absoluteString == token.proofsByMint.keys.first &&
+                $0.recognizes(token.proofsByMint.keys.first) &&
                 $0.hidden == false}) else {
             redeemLogger.error("unable to determinw mint to redeem from.")
             return
@@ -337,7 +351,7 @@ struct RedeemView<AdditionalControls: View>: View {
                 let receiveResult = try await CashuSwift.receive(token: token,
                                                                  of: CashuSwift.Mint(mint),
                                                                  seed: activeWallet.seed,
-                                                                 privateKey: keyString) // if the token is not locked the key is ignored
+                                                                 privateKey: keyString, session: try await NetworkController.shared.session(for: mint.url)) // if the token is not locked the key is ignored
                 redeemLogger.info("""
                                   DLEQ verification for input: \(String(describing: receiveResult.inputDLEQ)), 
                                   output: \(String(describing: receiveResult.outputDLEQ))
@@ -486,7 +500,7 @@ struct RedeemView<AdditionalControls: View>: View {
     private var knownMintFromToken: Mint? {
         let mintURLString = token?.proofsByMint.first?.key
         if let activeWallet {
-            return activeWallet.mints.first(where: { $0.url.absoluteString == mintURLString &&
+            return activeWallet.mints.first(where: { $0.recognizes(mintURLString) &&
                                                      $0.hidden == false })
         } else {
             return nil

@@ -219,6 +219,7 @@ struct MeltView: View {
                               expiration: quote.expiry.map { Date(timeIntervalSince1970: TimeInterval($0)) },
                               proofs: proofs, mints: [mint], groupingID: groupingID)
 
+            event.connectionURLs = [mint.mintID.uuidString: bundle.connectionURL]
             event.lightningMeltQuote = quote
 
             do {
@@ -272,7 +273,7 @@ struct MeltView: View {
                 updateButtonState()
                 return
             }
-            taskGroupInputs.append(MeltTaskInput(mint: CashuSwift.Mint(mint), proofs: proofs.sendable(),
+            taskGroupInputs.append(MeltTaskInput(mint: event.connectionSnapshot(for: mint), proofs: proofs.sendable(),
                                                 quote: quote,
                                                 blankOutputs: event.blankOutputs.flatMap { $0.outputs.isEmpty ? nil : $0.tuple() }))
         }
@@ -341,7 +342,7 @@ struct MeltView: View {
             // beyond the fee reserve), so map it to nil — exactly as runMelt does — instead
             // of handing meltState an empty tuple it can't derive a keyset id from.
             let blankOutputs = event.blankOutputs.flatMap { $0.outputs.isEmpty ? nil : $0.tuple() }
-            taskInputs.append(MeltTaskInput(mint: CashuSwift.Mint(mint),
+            taskInputs.append(MeltTaskInput(mint: event.connectionSnapshot(for: mint),
                                             proofs: proofs.sendable(),
                                             quote: quote,
                                             blankOutputs: blankOutputs))
@@ -501,6 +502,7 @@ struct GenericMeltView: View {
     @State private var selectedMint: Mint?
     @State private var selectedOption: PaymentOption?
     @State private var quote: CashuSwift.Generic.MeltQuote?
+    @State private var quoteConnectionURL: URL?
     @State private var pendingMeltEvent: Event?
     @State private var showDetails = false
 
@@ -703,7 +705,7 @@ struct GenericMeltView: View {
 
         Task {
             do {
-                let freshQuote = try await CashuSwift.Generic.requestMeltQuote(quoteRequest, from: sendableMint)
+                let freshQuote = try await CashuSwift.Generic.requestMeltQuote(quoteRequest, from: sendableMint, session: try await NetworkController.shared.session(for: sendableMint.url))
                 await MainActor.run {
                     guard freshQuote.amount == requestedAmount else {
                         displayAlert(alert: AlertDetail(title: String(localized: "Amount Mismatch"),
@@ -711,6 +713,7 @@ struct GenericMeltView: View {
                         updateButtonState()
                         return
                     }
+                    self.quoteConnectionURL = sendableMint.url
                     self.quote = freshQuote
                     updateButtonState()
                 }
@@ -767,6 +770,7 @@ struct GenericMeltView: View {
             logger.error("failed to create blank outputs for generic melt on mint \(selectedMint.url) due to error \(error)")
         }
 
+        event.connectionURLs = [selectedMint.mintID.uuidString: quoteConnectionURL ?? selectedMint.url]
         modelContext.insert(event)
         try? modelContext.save()
         selection.selected.setState(.pending)
@@ -780,7 +784,7 @@ struct GenericMeltView: View {
 
         buttonState = .loading()
 
-        let sendableMint = CashuSwift.Mint(selectedMint)
+        let sendableMint = event.connectionSnapshot(for: selectedMint)
         let sendableProofs = event.proofs?.sendable() ?? []
         let blankOutputs = event.blankOutputs.flatMap { $0.outputs.isEmpty ? nil : $0.tuple() }
 
@@ -790,7 +794,7 @@ struct GenericMeltView: View {
                                                                from: sendableMint,
                                                                proofs: sendableProofs,
                                                                blankOutputs: blankOutputs,
-                                                               preferAsync: true)
+                                                               preferAsync: true, session: try await NetworkController.shared.session(for: sendableMint.url))
                 await MainActor.run {
                     if result.quote.state == .paid {
                         finalize(result: result)
@@ -831,7 +835,7 @@ struct GenericMeltView: View {
         if isCheckingState { return }
         isCheckingState = true
 
-        let sendableMint = CashuSwift.Mint(mint)
+        let sendableMint = pendingMeltEvent.connectionSnapshot(for: mint)
         let blankOutputs = pendingMeltEvent.blankOutputs.flatMap { $0.outputs.isEmpty ? nil : $0.tuple() }
 
         Task {
@@ -839,7 +843,7 @@ struct GenericMeltView: View {
                 let result = try await CashuSwift.Generic.meltState(quote.quote,
                                                                     method: quote.method,
                                                                     from: sendableMint,
-                                                                    blankOutputs: blankOutputs)
+                                                                    blankOutputs: blankOutputs, session: try await NetworkController.shared.session(for: sendableMint.url))
                 await MainActor.run {
                     isCheckingState = false
                     switch result.quote.state {

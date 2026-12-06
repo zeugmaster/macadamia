@@ -28,8 +28,41 @@ struct AlertDetail {
         self.tertiaryButton = tertiaryButton
     }
     
+    /// Asks whether a verified address of a known mint becomes its connection address; either way it is remembered.
+    @MainActor
+    init(change: MintConnections.Change, use: @escaping () -> Void, keep: @escaping () -> Void) {
+        self.init(title: String(localized: "\(change.mint.displayName) is already in your wallet"),
+                  description: String(localized: "Use this address for future connections? Your balance and history stay together.")
+                      + "\n\n" + change.address.absoluteString,
+                  primaryButton: AlertButton(title: String(localized: "Use this address"), action: use),
+                  secondaryButton: AlertButton(title: String(localized: "Keep current address"), action: keep))
+    }
+
+    /// Asked before the first onion mint only; accepting once covers every later one.
+    init(torMint add: @escaping () -> Void) {
+        self.init(title: String(localized: "Add a Tor mint?"),
+                  description: String(localized: "This mint can only be reached through Tor. Connections are slower and need a moment to resume each time you return to macadamia."),
+                  primaryButton: AlertButton(title: String(localized: "Add Mint"), action: {
+                      UserDefaults.standard.set(true, forKey: Self.torMintAcceptedKey)
+                      add()
+                  }),
+                  secondaryButton: AlertButton(title: String(localized: "Cancel"), role: .cancel, action: {}))
+    }
+
+    private static let torMintAcceptedKey = "TorMintAccepted"
+
+    static func asksBeforeAdding(_ url: URL) -> Bool {
+        #if APP_EXTENSION
+        return false // The extension cannot use Tor and tells the user to open the app instead.
+        #else
+        return NetworkController.isOnion(url) && !UserDefaults.standard.bool(forKey: torMintAcceptedKey)
+        #endif
+    }
+
     init(with error: Swift.Error) {
         switch error {
+        case let connectionError as MintConnections.Error:
+            self = AlertDetail(title: String(localized: "Could not verify address"), description: connectionError.localizedDescription)
         case let cashuError as CashuError:
             switch cashuError {
             case .networkError:

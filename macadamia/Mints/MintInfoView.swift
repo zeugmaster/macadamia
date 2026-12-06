@@ -46,7 +46,10 @@ struct MintInfoView: View {
                 MOTDCell(message: motd, onDismiss: dismissMOTD)
             }
             Section {
-                TextDescriptionCell(description: String(localized: "URL"), text: mint.url.absoluteString)
+                NavigationLink(destination: MintConnectionView(mint: mint)) {
+                    TextDescriptionCell(description: String(localized: "Connection address"), text: mint.url.absoluteString)
+                }
+                if NetworkController.isOnion(mint.url) { TorStatusView() }
                 VStack(alignment: .leading) {
                     Text("Nickname")
                         .foregroundStyle(.secondary)

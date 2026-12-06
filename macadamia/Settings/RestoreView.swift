@@ -113,10 +113,11 @@ struct RestoreView: View {
         buttonState = .loading()
         let seedHex = String(bytes: mnemo.seed)
         let cashuMints = mints.map { CashuSwift.Mint($0) }
+        let connections = mints.map { MintConnection($0) }
 
         Task { @MainActor in
             var results = [MintRestoreResult]()
-            for await result in macadamiaApp.restoreSequence(mints: cashuMints, seed: seedHex) {
+            for await result in macadamiaApp.restoreSequence(mints: cashuMints, seed: seedHex, connections: connections) {
                 results.append(result)
             }
 

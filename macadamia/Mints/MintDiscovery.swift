@@ -254,9 +254,7 @@ enum MintDirectory {
     }
 
     private static func send<T: Decodable>(_ request: URLRequest) async throws -> T {
-        var request = request
-        request.timeoutInterval = 15
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await NetworkController.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -293,6 +291,7 @@ struct MintDiscovery: View {
                             Button { add(mint) } label: {
                                 Label("Add", systemImage: "plus")
                             }
+                            .disabled(!adding.isEmpty)
                             .tint(.gray)
                         }
                     }
@@ -342,12 +341,35 @@ struct MintDiscovery: View {
         withAnimation { mints = result }
     }
 
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            if let wallet = change.mint.wallet { MintListBackup.publishCurrentList(for: wallet) }
+        } catch {
+            currentAlert = AlertDetail(with: error)
+            showAlert = true
+        }
+    }
+
     private func add(_ mint: DiscoveredMint) {
-        guard let wallet = wallets.first, adding.insert(mint.id).inserted else { return }
+        guard let wallet = wallets.first, adding.isEmpty else { return }
+        if AlertDetail.asksBeforeAdding(mint.url) {
+            currentAlert = AlertDetail(torMint: { add(mint) })
+            showAlert = true
+            return
+        }
+        adding.insert(mint.id)
         Task {
             defer { adding.remove(mint.id) }
             do {
-                try await MintManagerView.addMint(url: mint.url, to: wallet, in: modelContext)
+                switch try await MintConnections.prepare(url: mint.url, wallet: wallet, in: modelContext) {
+                case .ready(let known):
+                    if let wallet = known.wallet { MintListBackup.publishCurrentList(for: wallet) }
+                case .change(let change):
+                    currentAlert = AlertDetail(change: change, use: { apply(change, useNewAddress: true) },
+                                               keep: { apply(change, useNewAddress: false) })
+                    showAlert = true
+                }
             } catch {
                 logger.error("could not add discovered mint \(mint.url.absoluteString): \(error)")
                 currentAlert = AlertDetail(with: error)
@@ -425,18 +447,26 @@ struct MintIcon: View {
     let url: URL?
     let size: CGFloat
 
+    @State private var image: UIImage?
+    @ObservedObject private var network = NetworkController.shared
+
     var body: some View {
-        AsyncImage(url: url) { image in
-            image
-                .resizable()
-                .scaledToFill()
-        } placeholder: {
-            ZStack {
-                Color.gray.opacity(0.3)
-                Image(systemName: "building.columns")
-                    .font(.system(size: size * 0.4))
-                    .foregroundStyle(.white)
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                ZStack {
+                    Color.gray.opacity(0.3)
+                    Image(systemName: "building.columns")
+                        .font(.system(size: size * 0.4))
+                        .foregroundStyle(.white)
+                }
             }
+        }
+        .task(id: "\(url?.absoluteString ?? "")-\(network.torOnly)") {
+            image = nil
+            guard let url, let (data, _) = try? await network.data(from: url), !Task.isCancelled else { return }
+            image = UIImage(data: data)
         }
         .frame(width: size, height: size)
         .clipShape(Circle())

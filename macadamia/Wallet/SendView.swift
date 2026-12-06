@@ -34,8 +34,14 @@ struct SendView: View {
     @State private var showAlert: Bool = false
     @State private var currentAlert: AlertDetail?
 
-    init(token: CashuSwift.Token? = nil) {
+    private let initialMintID: UUID?
+    @State private var appliedHandoff = false
+
+    init(token: CashuSwift.Token? = nil, mintID: UUID? = nil, amount: Int = 0, memo: String = "") {
         self.token = token
+        self.initialMintID = mintID
+        self._amount = State(initialValue: amount)
+        self._tokenMemo = State(initialValue: memo)
     }
 
     var body: some View {
@@ -117,6 +123,10 @@ struct SendView: View {
                 
                 if let token {
                     TokenShareView(token: token)
+                    if initialMintID != nil, MessagesHandoff.isWaiting {
+                        Text("Switch back to Messages to add this ecash to your conversation.")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 50)
                     .listRowBackground(Color.clear)
@@ -125,6 +135,11 @@ struct SendView: View {
             .navigationBarTitleDisplayMode(.inline)
             .alertView(isPresented: $showAlert, currentAlert: currentAlert)
             .onAppear(perform: {
+                if !appliedHandoff, let initialMintID {
+                    selectedMint = activeWallet?.mints.first { $0.mintID == initialMintID }
+                    updateBalance()
+                    appliedHandoff = true
+                }
                 buttonState = .idle("Generate Token", action: generateToken)
             })
 
@@ -192,7 +207,13 @@ struct SendView: View {
                                                           memo: tokenMemo,
                                                           modelContext: modelContext,
                                                           lockingKey: pubkey)
+                if initialMintID != nil, let serialized = try? token?.serialize(to: .V4) {
+                    MessagesHandoff.complete(token: serialized)
+                }
                 buttonState = .success()
+            } catch let error as AppSchemaV1.SendError {
+                buttonState = .fail(String(localized: "Pending"))
+                displayAlert(alert: AlertDetail(with: error))
             } catch {
                 logger.error("error when preparing send \(error)")
                 displayAlert(alert: AlertDetail(with: error))

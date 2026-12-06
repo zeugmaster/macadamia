@@ -511,6 +511,62 @@ final class TransferFlowTests: XCTestCase {
         XCTAssertEqual(resolved.from.url, urlA)
         XCTAssertEqual(resolved.to.url, urlB)
     }
+
+    /// Opens a store written before alternate mint addresses, pinned endpoints and
+    /// recoverable sends existed. Collection and Data columns must migrate to nil and persist afterwards.
+    @MainActor
+    func testLightweightMigrationAddsConnectionAndSendRecoveryFields() throws {
+        let storeURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macadamia-connection-migration-\(UUID().uuidString).store")
+        defer {
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: storeURL.path + suffix))
+            }
+        }
+        let url = URL(string: "https://mint.example")!
+        let alternate = URL(string: "http://" + String(repeating: "a", count: 56) + ".onion")!
+
+        do {
+            let container = try ModelContainer(for: PreFromToSchema.Wallet.self, PreFromToSchema.Mint.self,
+                                               PreFromToSchema.Proof.self, PreFromToSchema.Event.self,
+                                               configurations: ModelConfiguration(url: storeURL))
+            let context = ModelContext(container)
+            let wallet = PreFromToSchema.Wallet(mnemonic: "m", seed: "s")
+            context.insert(wallet)
+            let mint = PreFromToSchema.Mint(url: url)
+            mint.wallet = wallet
+            context.insert(mint)
+            context.insert(PreFromToSchema.Event(shortDescription: "Send", kind: .send, wallet: wallet,
+                                                 proofs: [], mints: [mint]))
+            try context.save()
+        }
+
+        do {
+            let container = try ModelContainer(for: Wallet.self, Proof.self, Mint.self, Event.self,
+                                               configurations: ModelConfiguration(url: storeURL))
+            let context = ModelContext(container)
+            let mint = try XCTUnwrap(try context.fetch(FetchDescriptor<Mint>()).first)
+            let event = try XCTUnwrap(try context.fetch(FetchDescriptor<Event>()).first)
+            XCTAssertNil(mint.alternateURLs)
+            XCTAssertNil(event.sendContextData)
+            XCTAssertNil(event.connectionURLs)
+            XCTAssertEqual(mint.publicURL, url)
+            mint.alternateURLs = [alternate]
+            event.sendContextData = Data([1, 2, 3])
+            event.connectionURLs = [mint.mintID.uuidString: alternate]
+            try context.save()
+        }
+
+        let container = try ModelContainer(for: Wallet.self, Proof.self, Mint.self, Event.self,
+                                           configurations: ModelConfiguration(url: storeURL))
+        let context = ModelContext(container)
+        let mint = try XCTUnwrap(try context.fetch(FetchDescriptor<Mint>()).first)
+        let event = try XCTUnwrap(try context.fetch(FetchDescriptor<Event>()).first)
+        XCTAssertEqual(mint.alternateURLs, [alternate])
+        XCTAssertTrue(mint.recognizes(alternate))
+        XCTAssertEqual(event.sendContextData, Data([1, 2, 3]))
+        XCTAssertEqual(event.connectionURLs?[mint.mintID.uuidString], alternate)
+    }
 }
 
 /// Minimal stand-in for the persisted schema BEFORE `Event.fromMint`/`Event.toMint`

@@ -309,7 +309,7 @@ struct RequestView: View {
     private func generatePaymentRequest() {
 
         // Convert selected mints to URL strings
-        let mintURLs: [String]? = selectedMints.isEmpty ? nil : selectedMints.map { $0.url.absoluteString }
+        let mintURLs: [String]? = selectedMints.isEmpty ? nil : selectedMints.map { $0.publicURL.absoluteString }
 
         let paymentId = createPaymentRequestIdentifier()
 

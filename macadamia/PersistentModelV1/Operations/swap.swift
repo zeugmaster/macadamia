@@ -107,18 +107,18 @@ final class SwapManager: ObservableObject {
         Task {
             do {
                 swapLogger.debug("loading mint for untrusted swap \(mintURLstring)...")
-                let fromMint = try await CashuSwift.loadMint(url: mintURL)
+                let fromMint = try await CashuSwift.loadMint(url: mintURL, session: try await NetworkController.shared.session(for: mintURL))
 
                 let dummyMintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: token.unit, amount: tokenSum)
                 let dummyMintQuote = try await CashuSwift.Bolt11.requestMintQuote(dummyMintQuoteRequest,
-                                                                                  from: CashuSwift.Mint(toMint))
+                                                                                  from: CashuSwift.Mint(toMint), session: try await NetworkController.shared.session(for: toMint.url))
 
                 let dummyMeltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: token.unit,
                                                                                request: dummyMintQuote.request,
                                                                                options:nil)
 
                 let dummyMeltQuote = try await CashuSwift.Bolt11.requestMeltQuote(dummyMeltQuoteRequest,
-                                                                                  from: fromMint)
+                                                                                  from: fromMint, session: try await NetworkController.shared.session(for: fromMint.url))
 
                 guard let proofs = token.proofsByMint.first?.value else {
                     swapLogger.error("No proofs found in token for swap")
@@ -142,6 +142,8 @@ final class SwapManager: ObservableObject {
     }
 
     func swap(fromMint: AppSchemaV1.Mint, toMint: AppSchemaV1.Mint, amount: Int, seed: String, modelContext: ModelContext) {
+        let source = CashuSwift.Mint(fromMint)
+        let destination = CashuSwift.Mint(toMint)
         setCurrentSwapState(.preparing)
 
         guard fromMint.supportedUnits.contains(.sat), toMint.supportedUnits.contains(.sat) else {
@@ -154,12 +156,12 @@ final class SwapManager: ObservableObject {
                 let mintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: Unit.sat.currencyCode,
                                                                           amount: amount)
                 let mintQuote = try await CashuSwift.Bolt11.requestMintQuote(mintQuoteRequest,
-                                                                             from: CashuSwift.Mint(toMint))
+                                                                             from: destination, session: try await NetworkController.shared.session(for: destination.url))
                 let meltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
                                                                           request: mintQuote.request,
                                                                           options: nil)
                 let meltQuote = try await CashuSwift.Bolt11.requestMeltQuote(meltQuoteRequest,
-                                                                             from: CashuSwift.Mint(fromMint))
+                                                                             from: source, session: try await NetworkController.shared.session(for: source.url))
 
                 await MainActor.run {
                     guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
@@ -170,6 +172,7 @@ final class SwapManager: ObservableObject {
                     }
 
                     setupDidSucceed(fromMint: fromMint,
+                                    sourceURL: source.url, destinationURL: destination.url,
                                     toMint: toMint,
                                     seed: seed,
                                     mintQuote: mintQuote,
@@ -200,15 +203,15 @@ final class SwapManager: ObservableObject {
         let proofs = pendingTransferEvent.proofs
         let expired = (pendingTransferEvent.mintQuoteExpiry ?? .distantFuture) < Date()
 
-        let sendableFrom = CashuSwift.Mint(from)
-        let sendableTo = CashuSwift.Mint(to)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
+        let sendableTo = pendingTransferEvent.connectionSnapshot(for: to)
 
         setCurrentSwapState(.preparing)
 
         Task {
             // destination first: did the payment arrive, was the ecash already issued?
             let destination: TransferFlow.QuoteCheck
-            if let state = (try? await CashuSwift.Bolt11.mintQuoteState(mintQuote.quote, from: sendableTo))?.state {
+            if let state = (try? await CashuSwift.Bolt11.mintQuoteState(mintQuote.quote, from: sendableTo, session: try await NetworkController.shared.session(for: sendableTo.url)))?.state {
                 destination = .state(state)
             } else {
                 destination = .unavailable
@@ -221,7 +224,7 @@ final class SwapManager: ObservableObject {
                 let outputs = (blankOutputSet?.outputs.isEmpty == false) ? blankOutputSet?.tuple() : nil
                 sourceMeltResult = try? await CashuSwift.Bolt11.meltState(meltQuote.quote,
                                                                           from: sendableFrom,
-                                                                          blankOutputs: outputs)
+                                                                          blankOutputs: outputs, session: try await NetworkController.shared.session(for: sendableFrom.url))
                 source = sourceMeltResult.flatMap { result in
                     result.quote.state.map { TransferFlow.QuoteCheck.state($0) }
                 } ?? .unavailable
@@ -294,6 +297,7 @@ final class SwapManager: ObservableObject {
     }
 
     private func setupDidSucceed(fromMint: Mint,
+                                 sourceURL: URL, destinationURL: URL,
                                  toMint: Mint,
                                  seed: String,
                                  mintQuote: CashuSwift.Bolt11.MintQuote,
@@ -336,6 +340,7 @@ final class SwapManager: ObservableObject {
                                                               mintQuote: mintQuote,
                                                               groupingID: nil)
 
+        pendingTransferEvent.connectionURLs = [fromMint.mintID.uuidString: sourceURL, toMint.mintID.uuidString: destinationURL]
         pendingTransferEvent.blankOutputs = changeOutputSet
 
         modelContext.insert(pendingTransferEvent)
@@ -364,7 +369,7 @@ final class SwapManager: ObservableObject {
 
         setCurrentSwapState(.melting)
 
-        let sendableFrom = CashuSwift.Mint(from)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
         let blankOutputSet = pendingTransferEvent.blankOutputs
 
         Task {
@@ -376,7 +381,7 @@ final class SwapManager: ObservableObject {
                 let meltResult = try await CashuSwift.Bolt11.melt(quote: meltQuote,
                                                                   from: sendableFrom,
                                                                   proofs: proofs.sendable(),
-                                                                  blankOutputs: blankOutputSet?.tuple())
+                                                                  blankOutputs: blankOutputSet?.tuple(), session: try await NetworkController.shared.session(for: sendableFrom.url))
 
                 swapLogger.info("DLEQ check on melt change proofs: \(String(describing: meltResult.dleqResult))")
 
@@ -411,7 +416,7 @@ final class SwapManager: ObservableObject {
                 let outputs = (blankOutputSet?.outputs.isEmpty == false) ? blankOutputSet?.tuple() : nil
                 let recheck = try? await CashuSwift.Bolt11.meltState(meltQuote.quote,
                                                                      from: sendableFrom,
-                                                                     blankOutputs: outputs)
+                                                                     blankOutputs: outputs, session: try await NetworkController.shared.session(for: sendableFrom.url))
 
                 if let recheck, recheck.quote.state == .paid {
                     swapLogger.info("melt threw but the quote is PAID — continuing with issuance")
@@ -508,7 +513,7 @@ final class SwapManager: ObservableObject {
 
         setCurrentSwapState(.minting)
 
-        let sendableMint = CashuSwift.Mint(to)
+        let sendableMint = pendingTransferEvent.connectionSnapshot(for: to)
         let seed = wallet.seed
         let quoteID = mintQuote.quote
 
@@ -623,16 +628,19 @@ final class SwapService {
                         throw macadamiaError.databaseError("Unable to find active wallet.")
                     }
 
+                    let sourceURL = fromMint.url
+                    let destinationURL = toMint.url
+
                     let mintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: Unit.sat.currencyCode,
                                                                               amount: amount)
                     let mintQuote = try await CashuSwift.Bolt11.requestMintQuote(mintQuoteRequest,
-                                                                                 from: CashuSwift.Mint(toMint))
+                                                                                 from: CashuSwift.Mint(url: destinationURL, keysets: toMint.keysets), session: try await NetworkController.shared.session(for: destinationURL))
 
                     let meltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
                                                                               request: mintQuote.request,
                                                                               options: nil)
                     let meltQuote = try await CashuSwift.Bolt11.requestMeltQuote(meltQuoteRequest,
-                                                                                 from: CashuSwift.Mint(fromMint))
+                                                                                 from: CashuSwift.Mint(url: sourceURL, keysets: fromMint.keysets), session: try await NetworkController.shared.session(for: sourceURL))
 
                     continuation.yield(.melting)
                     guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
@@ -674,9 +682,9 @@ final class SwapService {
                     try modelContext.save()
 
                     let meltResult = try await CashuSwift.Bolt11.melt(quote: meltQuote,
-                                                                      from: CashuSwift.Mint(fromMint),
+                                                                      from: CashuSwift.Mint(url: sourceURL, keysets: fromMint.keysets),
                                                                       proofs: selection.selected.sendable(),
-                                                                      blankOutputs: blankOutputs)
+                                                                      blankOutputs: blankOutputs, session: try await NetworkController.shared.session(for: sourceURL))
                     selection.selected.setState(.spent)
 
                     let meltEvent = Event.meltEvent(unit: .sat,
@@ -697,8 +705,8 @@ final class SwapService {
 
                     continuation.yield(.minting)
                     let mintResult = try await CashuSwift.Bolt11.mint(quote: mintQuote,
-                                                                      from: CashuSwift.Mint(toMint),
-                                                                      seed: activeWallet.seed)
+                                                                      from: CashuSwift.Mint(url: destinationURL, keysets: toMint.keysets),
+                                                                      seed: activeWallet.seed, session: try await NetworkController.shared.session(for: destinationURL))
 
                     try toMint.addProofs(mintResult.proofs, to: modelContext)
 
@@ -756,18 +764,18 @@ final class InlineSwapManager: ObservableObject {
         Task {
             do {
                 swapLogger.debug("loading mint for untrusted swap \(mintURLstring)...")
-                let fromMint = try await CashuSwift.loadMint(url: mintURL)
+                let fromMint = try await CashuSwift.loadMint(url: mintURL, session: try await NetworkController.shared.session(for: mintURL))
 
                 let dummyMintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: token.unit, amount: tokenSum)
                 let dummyMintQuote = try await CashuSwift.Bolt11.requestMintQuote(dummyMintQuoteRequest,
-                                                                                  from: CashuSwift.Mint(toMint))
+                                                                                  from: CashuSwift.Mint(toMint), session: try await NetworkController.shared.session(for: toMint.url))
 
                 let dummyMeltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: token.unit,
                                                                                request: dummyMintQuote.request,
                                                                                options:nil)
 
                 let dummyMeltQuote = try await CashuSwift.Bolt11.requestMeltQuote(dummyMeltQuoteRequest,
-                                                                                  from: fromMint)
+                                                                                  from: fromMint, session: try await NetworkController.shared.session(for: fromMint.url))
 
                 guard let proofs = token.proofsByMint.first?.value else {
                     updateHandler(.fail(error: nil))
@@ -789,6 +797,8 @@ final class InlineSwapManager: ObservableObject {
     }
 
     func swap(fromMint: AppSchemaV1.Mint, toMint: AppSchemaV1.Mint, amount: Int, seed: String) {
+        let source = CashuSwift.Mint(fromMint)
+        let destination = CashuSwift.Mint(toMint)
         updateHandler(.loading)
 
         guard fromMint.supportedUnits.contains(.sat), toMint.supportedUnits.contains(.sat) else {
@@ -801,12 +811,12 @@ final class InlineSwapManager: ObservableObject {
                 let mintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: Unit.sat.currencyCode,
                                                                           amount: amount)
                 let mintQuote = try await CashuSwift.Bolt11.requestMintQuote(mintQuoteRequest,
-                                                                             from: CashuSwift.Mint(toMint))
+                                                                             from: destination, session: try await NetworkController.shared.session(for: destination.url))
                 let meltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
                                                                           request: mintQuote.request,
                                                                           options: nil)
                 let meltQuote = try await CashuSwift.Bolt11.requestMeltQuote(meltQuoteRequest,
-                                                                             from: CashuSwift.Mint(fromMint))
+                                                                             from: source, session: try await NetworkController.shared.session(for: source.url))
 
                 await MainActor.run {
                     guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
@@ -816,6 +826,7 @@ final class InlineSwapManager: ObservableObject {
                     }
 
                     setupDidSucceed(fromMint: fromMint,
+                                    sourceURL: source.url, destinationURL: destination.url,
                                     toMint: toMint,
                                     seed: seed,
                                     mintQuote: mintQuote,
@@ -843,15 +854,15 @@ final class InlineSwapManager: ObservableObject {
         let proofs = pendingTransferEvent.proofs
         let expired = (pendingTransferEvent.mintQuoteExpiry ?? .distantFuture) < Date()
 
-        let sendableFrom = CashuSwift.Mint(from)
-        let sendableTo = CashuSwift.Mint(to)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
+        let sendableTo = pendingTransferEvent.connectionSnapshot(for: to)
 
         updateHandler(.loading)
 
         Task {
             // destination first: did the payment arrive, was the ecash already issued?
             let destination: TransferFlow.QuoteCheck
-            if let state = (try? await CashuSwift.Bolt11.mintQuoteState(mintQuote.quote, from: sendableTo))?.state {
+            if let state = (try? await CashuSwift.Bolt11.mintQuoteState(mintQuote.quote, from: sendableTo, session: try await NetworkController.shared.session(for: sendableTo.url)))?.state {
                 destination = .state(state)
             } else {
                 destination = .unavailable
@@ -864,7 +875,7 @@ final class InlineSwapManager: ObservableObject {
                 let outputs = (blankOutputSet?.outputs.isEmpty == false) ? blankOutputSet?.tuple() : nil
                 sourceMeltResult = try? await CashuSwift.Bolt11.meltState(meltQuote.quote,
                                                                           from: sendableFrom,
-                                                                          blankOutputs: outputs)
+                                                                          blankOutputs: outputs, session: try await NetworkController.shared.session(for: sendableFrom.url))
                 source = sourceMeltResult.flatMap { result in
                     result.quote.state.map { TransferFlow.QuoteCheck.state($0) }
                 } ?? .unavailable
@@ -935,6 +946,7 @@ final class InlineSwapManager: ObservableObject {
     }
 
     private func setupDidSucceed(fromMint: Mint,
+                                 sourceURL: URL, destinationURL: URL,
                                  toMint: Mint,
                                  seed: String,
                                  mintQuote: CashuSwift.Bolt11.MintQuote,
@@ -974,6 +986,7 @@ final class InlineSwapManager: ObservableObject {
                                                               mintQuote: mintQuote,
                                                               groupingID: nil)
 
+        pendingTransferEvent.connectionURLs = [fromMint.mintID.uuidString: sourceURL, toMint.mintID.uuidString: destinationURL]
         pendingTransferEvent.blankOutputs = changeOutputSet
 
         modelContext.insert(pendingTransferEvent)
@@ -1000,7 +1013,7 @@ final class InlineSwapManager: ObservableObject {
 
         updateHandler(.melting)
 
-        let sendableFrom = CashuSwift.Mint(from)
+        let sendableFrom = pendingTransferEvent.connectionSnapshot(for: from)
         let blankOutputSet = pendingTransferEvent.blankOutputs
 
         Task {
@@ -1012,7 +1025,7 @@ final class InlineSwapManager: ObservableObject {
                 let meltResult = try await CashuSwift.Bolt11.melt(quote: meltQuote,
                                                                   from: sendableFrom,
                                                                   proofs: proofs.sendable(),
-                                                                  blankOutputs: blankOutputSet?.tuple())
+                                                                  blankOutputs: blankOutputSet?.tuple(), session: try await NetworkController.shared.session(for: sendableFrom.url))
 
                 swapLogger.info("DLEQ check on melt change proofs: \(String(describing: meltResult.dleqResult))")
 
@@ -1045,7 +1058,7 @@ final class InlineSwapManager: ObservableObject {
                 let outputs = (blankOutputSet?.outputs.isEmpty == false) ? blankOutputSet?.tuple() : nil
                 let recheck = try? await CashuSwift.Bolt11.meltState(meltQuote.quote,
                                                                      from: sendableFrom,
-                                                                     blankOutputs: outputs)
+                                                                     blankOutputs: outputs, session: try await NetworkController.shared.session(for: sendableFrom.url))
 
                 if let recheck, recheck.quote.state == .paid {
                     swapLogger.info("melt threw but the quote is PAID — continuing with issuance")
@@ -1130,7 +1143,7 @@ final class InlineSwapManager: ObservableObject {
 
         updateHandler(.minting)
 
-        let sendableMint = CashuSwift.Mint(to)
+        let sendableMint = pendingTransferEvent.connectionSnapshot(for: to)
         let seed = wallet.seed
         let quoteID = mintQuote.quote
 
