@@ -353,6 +353,11 @@ struct MintDiscovery: View {
 
     private func add(_ mint: DiscoveredMint) {
         guard let wallet = wallets.first, adding.isEmpty else { return }
+        if AlertDetail.asksBeforeAdding(mint.url) {
+            currentAlert = AlertDetail(torMint: { add(mint) })
+            showAlert = true
+            return
+        }
         adding.insert(mint.id)
         Task {
             defer { adding.remove(mint.id) }

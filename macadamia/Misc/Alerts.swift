@@ -38,6 +38,27 @@ struct AlertDetail {
                   secondaryButton: AlertButton(title: String(localized: "Keep current address"), action: keep))
     }
 
+    /// Asked before the first onion mint only; accepting once covers every later one.
+    init(torMint add: @escaping () -> Void) {
+        self.init(title: String(localized: "Add a Tor mint?"),
+                  description: String(localized: "This mint can only be reached through Tor. Connections are slower and need a moment to resume each time you return to macadamia."),
+                  primaryButton: AlertButton(title: String(localized: "Add Mint"), action: {
+                      UserDefaults.standard.set(true, forKey: Self.torMintAcceptedKey)
+                      add()
+                  }),
+                  secondaryButton: AlertButton(title: String(localized: "Cancel"), role: .cancel, action: {}))
+    }
+
+    private static let torMintAcceptedKey = "TorMintAccepted"
+
+    static func asksBeforeAdding(_ url: URL) -> Bool {
+        #if APP_EXTENSION
+        return false // The extension cannot use Tor and tells the user to open the app instead.
+        #else
+        return NetworkController.isOnion(url) && !UserDefaults.standard.bool(forKey: torMintAcceptedKey)
+        #endif
+    }
+
     init(with error: Swift.Error) {
         switch error {
         case let connectionError as MintConnections.Error:

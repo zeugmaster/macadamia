@@ -381,6 +381,11 @@ struct MintDiscoveryDetail: View {
 
     private func add() {
         guard let wallet = wallets.first else { return }
+        if AlertDetail.asksBeforeAdding(mint.url) {
+            currentAlert = AlertDetail(torMint: { add() })
+            showAlert = true
+            return
+        }
         buttonState = .loading()
         Task {
             do {

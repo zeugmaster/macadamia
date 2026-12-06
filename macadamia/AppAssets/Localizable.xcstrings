@@ -2832,6 +2832,76 @@
         }
       }
     },
+    "Add a Tor mint?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة Mint عبر Tor؟"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint যোগ করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-Mint hinzufügen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Agregar un Mint de Tor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un Mint Tor ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint जोड़ें?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torのミントを追加しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 민트를 추가할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar um Mint do Tor?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить минт в сети Tor?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint'i eklensin mi?"
+          }
+        }
+      }
+    },
     "Add and Redeem" : {
       "localizations" : {
         "ar" : {
@@ -8732,6 +8802,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bağlantı adresi"
+          }
+        }
+      }
+    },
+    "Connections through Tor are slower and need a moment to resume each time you return to macadamia. Some mints may not accept Tor connections, and mints on your local network can't be reached." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الاتصالات عبر Tor أبطأ وتحتاج إلى لحظة لاستئنافها في كل مرة تعود فيها إلى macadamia. قد لا تقبل بعض الـ Mints اتصالات Tor، ولا يمكن الوصول إلى الـ Mints الموجودة على شبكتك المحلية."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এর মাধ্যমে সংযোগ ধীর হয় এবং প্রতিবার macadamia-তে ফিরে এলে আবার চালু হতে একটু সময় লাগে। কিছু Mint হয়তো Tor সংযোগ গ্রহণ করে না, এবং আপনার লোকাল নেটওয়ার্কের Mint-এ পৌঁছানো যায় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungen über Tor sind langsamer und brauchen jedes Mal einen Moment, wenn du zu macadamia zurückkehrst. Manche Mints akzeptieren möglicherweise keine Tor-Verbindungen, und Mints in deinem lokalen Netzwerk sind nicht erreichbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones a través de Tor son más lentas y tardan un momento en reanudarse cada vez que vuelves a macadamia. Es posible que algunos Mints no acepten conexiones por Tor, y los Mints de tu red local no son accesibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions via Tor sont plus lentes et mettent un moment à reprendre chaque fois que tu reviens dans macadamia. Certains Mints peuvent refuser les connexions Tor, et les Mints de ton réseau local sont inaccessibles."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor के ज़रिए कनेक्शन धीमे होते हैं और हर बार macadamia पर लौटने पर दोबारा शुरू होने में थोड़ा समय लगता है। कुछ Mint शायद Tor कनेक्शन स्वीकार न करें, और आपके लोकल नेटवर्क के Mint तक नहीं पहुँचा जा सकता।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor経由の接続は遅く、macadamiaに戻るたびに再開まで少し時間がかかります。一部のミントはTorからの接続を受け付けない場合があり、ローカルネットワーク上のミントには接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor를 통한 연결은 느리고 macadamia로 돌아올 때마다 다시 연결되는 데 잠시 시간이 걸립니다. 일부 민트는 Tor 연결을 허용하지 않을 수 있으며, 로컬 네트워크의 민트에는 연결할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conexões pelo Tor são mais lentas e levam um momento para serem retomadas sempre que você volta ao macadamia. Alguns Mints podem não aceitar conexões pelo Tor, e Mints na sua rede local não podem ser acessados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключения через Tor медленнее, и каждый раз, когда ты возвращаешься в macadamia, им нужно немного времени, чтобы восстановиться. Некоторые минты могут не принимать подключения через Tor, а минты в твоей локальной сети недоступны."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor üzerinden bağlantılar daha yavaştır ve macadamia'ya her döndüğünde yeniden kurulması biraz zaman alır. Bazı Mint'ler Tor bağlantılarını kabul etmeyebilir ve yerel ağındaki Mint'lere ulaşılamaz."
           }
         }
       }
@@ -42187,6 +42327,76 @@
         }
       }
     },
+    "This mint can only be reached through Tor. Connections are slower and need a moment to resume each time you return to macadamia." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن الوصول إلى هذا الـ Mint إلا عبر Tor. الاتصالات أبطأ وتحتاج إلى لحظة لاستئنافها في كل مرة تعود فيها إلى macadamia."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Mint শুধু Tor-এর মাধ্যমে পৌঁছানো যায়। সংযোগ ধীর হয় এবং প্রতিবার macadamia-তে ফিরে এলে আবার চালু হতে একটু সময় লাগে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Mint ist nur über Tor erreichbar. Verbindungen sind langsamer und brauchen jedes Mal einen Moment, wenn du zu macadamia zurückkehrst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mint solo es accesible a través de Tor. Las conexiones son más lentas y tardan un momento en reanudarse cada vez que vuelves a macadamia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mint n'est accessible que via Tor. Les connexions sont plus lentes et mettent un moment à reprendre chaque fois que tu reviens dans macadamia."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Mint सिर्फ़ Tor के ज़रिए पहुँचा जा सकता है। कनेक्शन धीमे होते हैं और हर बार macadamia पर लौटने पर दोबारा शुरू होने में थोड़ा समय लगता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このミントにはTor経由でのみ接続できます。接続は遅くなり、macadamiaに戻るたびに再開まで少し時間がかかります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 민트는 Tor를 통해서만 연결할 수 있습니다. 연결 속도가 느리고 macadamia로 돌아올 때마다 다시 연결되는 데 잠시 시간이 걸립니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mint só pode ser acessado pelo Tor. As conexões são mais lentas e levam um momento para serem retomadas sempre que você volta ao macadamia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот минт доступен только через Tor. Подключения медленнее, и каждый раз, когда ты возвращаешься в macadamia, им нужно немного времени, чтобы восстановиться."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mint'e yalnızca Tor üzerinden ulaşılabilir. Bağlantılar daha yavaştır ve macadamia'ya her döndüğünde yeniden kurulması biraz zaman alır."
+          }
+        }
+      }
+    },
     "This mint did not pass verification before being added. Detail: %@" : {
       "localizations" : {
         "ar" : {
@@ -47261,6 +47471,7 @@
       }
     },
     "URL" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

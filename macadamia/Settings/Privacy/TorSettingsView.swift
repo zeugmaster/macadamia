@@ -8,7 +8,11 @@ struct TorSettingsView: View {
             Section {
                 TorOnlyToggle()
             } footer: {
-                Text("Use Tor for all connections made by macadamia. When off, onion addresses still use Tor and other addresses connect directly.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Use Tor for all connections made by macadamia. When off, onion addresses still use Tor and other addresses connect directly.")
+                    Label("Connections through Tor are slower and need a moment to resume each time you return to macadamia. Some mints may not accept Tor connections, and mints on your local network can't be reached.",
+                          systemImage: "exclamationmark.triangle")
+                }
             }
             if network.torOnly || network.torState != .stopped {
                 Section { TorStatusView() }

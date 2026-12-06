@@ -206,6 +206,11 @@ struct MintManagerView: View {
             return
         }
 
+        if AlertDetail.asksBeforeAdding(url) {
+            displayAlert(alert: AlertDetail(torMint: { addMint(urlString: urlString) }))
+            return
+        }
+
         addingTask = Task {
             defer { addingTask = nil }
             do {

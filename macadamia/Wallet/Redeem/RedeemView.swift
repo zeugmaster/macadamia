@@ -259,9 +259,13 @@ struct RedeemView<AdditionalControls: View>: View {
         guard let wallet = activeWallet, let url = URL(string: mintURLstring) else {
             return
         }
-        
+        if AlertDetail.asksBeforeAdding(url) {
+            displayAlert(alert: AlertDetail(torMint: { addAndRedeem(mintURLstring: mintURLstring) }))
+            return
+        }
+
         buttonState = .loading()
-        
+
         Task {
             do {
                 switch try await MintConnections.prepare(url: url, wallet: wallet, in: modelContext) {
