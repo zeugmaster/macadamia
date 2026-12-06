@@ -25,29 +25,6 @@ enum NostrServiceError: Error {
     case decryptionFailed
 }
 
-// MARK: - Received Message Model
-
-struct ReceivedEcashMessage: Identifiable, Equatable {
-    let id: String // event id of the unsealed rumor
-    let payload: CashuSwift.PaymentRequestPayload
-    let sender: String // sender's pubkey (hex)
-    let receiverPubkeyHex: String // pubkey of the receive key this message was addressed to
-    let receivedAt: Date
-
-    init(id: String, payload: CashuSwift.PaymentRequestPayload, sender: String, receiverPubkeyHex: String, receivedAt: Date = Date()) {
-        self.id = id
-        self.payload = payload
-        self.sender = sender
-        self.receiverPubkeyHex = receiverPubkeyHex
-        self.receivedAt = receivedAt
-    }
-
-    static func == (lhs: ReceivedEcashMessage, rhs: ReceivedEcashMessage) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
-
 class NostrService: ObservableObject, EventCreating, MetadataCoding {
     
     enum ConnectionState {
@@ -57,8 +34,9 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     // MARK: - Reactive Properties (In-Memory)
     
     @Published var connectionStates = [URL: Relay.State]()
-    @Published var receivedEcashMessages: [ReceivedEcashMessage] = []
     @Published var isListeningForMessages = false
+    /// Set the first time a stored payment fails to redeem, for the wallet screen to present.
+    @Published var inboxAlert: AlertDetail?
     @Published private(set) var relayURLs: [URL] = []
     
     var aggregateConnectionState: ConnectionState {
@@ -80,6 +58,8 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     private var cancellables = Set<AnyCancellable>()
     private var relayCancellables = [URL: AnyCancellable]()
     private var eventsCancellable: AnyCancellable?
+    private var isProcessingInbox = false
+    private var inboxNeedsAnotherPass = false
 
     /// Whether a relay pool currently exists (regardless of per-relay connection state).
     var hasRelayPool: Bool { relayPool != nil }
@@ -471,35 +451,131 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
 
         nostrLogger.debug("Successfully unwrapped gift wrap event \(event.id), content length: \(unwrappedEvent.content.count)")
 
-        // Skip messages the persisted ledger already marks as terminally processed
         let rumorID = unwrappedEvent.id
         let context = DatabaseManager.shared.container.mainContext
         let descriptor = FetchDescriptor<NostrMessage>(predicate: #Predicate<NostrMessage> { $0.messageID == rumorID })
-        if let ledgerRow = try? context.fetch(descriptor).first,
-           ledgerRow.outcome.isTerminal {
-            nostrLogger.debug("Message \(rumorID) already processed (\(ledgerRow.outcome.rawValue)), skipping")
+        let existing = try? context.fetch(descriptor).first
+        // Finished rows are skipped, unless they predate the inbox and still need their token stored
+        if let existing, existing.outcome.isTerminal, existing.tokenString != nil {
+            nostrLogger.debug("Message \(rumorID) already processed (\(existing.outcome.rawValue)), skipping")
             return
         }
 
-        // Check if the content is a valid PaymentRequestPayload
-        if let payload = decodePaymentRequestPayload(unwrappedEvent.content) {
-            let message = ReceivedEcashMessage(
-                id: unwrappedEvent.id,
-                payload: payload,
-                sender: unwrappedEvent.pubkey,
-                receiverPubkeyHex: matchedKey.publicKeyHex
-            )
-
-            // Check if we already have this message
-            if !receivedEcashMessages.contains(where: { $0.id == message.id }) {
-                receivedEcashMessages.append(message)
-                nostrLogger.info("Added new ecash message from \(message.sender)")
-            } else {
-                nostrLogger.debug("Duplicate ecash message \(message.id), skipping")
-            }
-        } else {
+        guard let payload = decodePaymentRequestPayload(unwrappedEvent.content) else {
             // Never log message content: DMs can carry multi-kilobyte token text
             nostrLogger.warning("Message \(rumorID) does not contain a valid PaymentRequestPayload (content length: \(unwrappedEvent.content.count))")
+            return
+        }
+        let token = payload.toToken()
+        // V4 cannot encode legacy keyset IDs
+        guard let tokenString = (try? token.serialize(to: .V4)) ?? (try? token.serialize(to: .V3)) else {
+            nostrLogger.error("Could not serialize the token of message \(rumorID)")
+            return
+        }
+
+        if let existing {
+            if existing.tokenString == nil { existing.tokenString = tokenString }
+        } else {
+            let pubkey = matchedKey.publicKeyHex
+            let keyDescriptor = FetchDescriptor<NostrKeypair>(predicate: #Predicate<NostrKeypair> { $0.publicKeyHex == pubkey })
+            context.insert(NostrMessage(messageID: rumorID,
+                                        outcome: .received,
+                                        keypair: try? context.fetch(keyDescriptor).first,
+                                        tokenString: tokenString))
+            nostrLogger.info("Stored new ecash message \(rumorID)")
+        }
+        do {
+            try context.save()
+        } catch {
+            nostrLogger.error("Failed to save nostr message \(rumorID): \(error)")
+        }
+        processInbox()
+    }
+
+    // MARK: - Inbox Processing
+
+    /// Redeems every stored, unfinished message of the active wallet, one at a time. Calls
+    /// made while a pass is running (relay replays, foregrounding) queue one more pass, so a
+    /// message is never attempted twice at once.
+    @MainActor
+    func processInbox() {
+        guard !isProcessingInbox else {
+            inboxNeedsAnotherPass = true
+            return
+        }
+        isProcessingInbox = true
+        Task { @MainActor in
+            repeat {
+                inboxNeedsAnotherPass = false
+                for message in unfinishedMessages() {
+                    await redeem(message)
+                }
+            } while inboxNeedsAnotherPass
+            isProcessingInbox = false
+        }
+    }
+
+    @MainActor
+    private func unfinishedMessages() -> [NostrMessage] {
+        guard let walletID = activeWallet()?.walletID else { return [] }
+        let context = DatabaseManager.shared.container.mainContext
+        let rows = (try? context.fetch(FetchDescriptor<NostrMessage>(sortBy: [SortDescriptor(\.dateReceived)]))) ?? []
+        // outcome is computed, so filtering happens in memory
+        return rows.filter { !$0.outcome.isTerminal && $0.tokenString != nil && $0.keypair?.wallet?.walletID == walletID }
+    }
+
+    @MainActor
+    private func redeem(_ message: NostrMessage) async {
+        guard let wallet = activeWallet(),
+              let token = try? message.tokenString?.deserializeToken() else { return }
+        let firstAttempt = message.outcome == .received
+        let context = DatabaseManager.shared.container.mainContext
+
+        let mintURLString = token.proofsByMint.keys.first ?? ""
+        guard let mint = wallet.mints.first(where: { $0.recognizes(mintURLString) && !$0.hidden }) else {
+            nostrLogger.warning("Received ecash from unknown mint: \(mintURLString)")
+            record(.unknownMint, for: message)
+            if firstAttempt {
+                inboxAlert = AlertDetail(title: String(localized: "⚡ Incoming Ecash"),
+                                         description: String(localized: "Received ecash from an unknown mint (\(mintURLString)). Add this mint to redeem."))
+            }
+            return
+        }
+
+        do {
+            let event = try await AppSchemaV1.receive(token: token, mint: mint, wallet: wallet, modelContext: context)
+            record(.redeemed, for: message, eventID: event.eventID)
+            nostrLogger.info("Redeemed ecash message \(message.messageID)")
+        } catch CashuError.alreadySpent {
+            record(.spent, for: message)
+        } catch {
+            // Retryable: the next pass (new DM, foreground, inbox refresh) tries again
+            record(.failed, for: message)
+            nostrLogger.error("Could not redeem ecash message \(message.messageID): \(error)")
+            if firstAttempt {
+                let detail = AlertDetail(with: error)
+                inboxAlert = AlertDetail(title: String(localized: "Could not redeem a Nostr payment"),
+                                         description: [detail.title, detail.alertDescription].compactMap { $0 }.joined(separator: "\n"))
+            }
+        }
+    }
+
+    @MainActor
+    private func activeWallet() -> Wallet? {
+        let descriptor = FetchDescriptor<Wallet>(predicate: #Predicate<Wallet> { $0.active == true })
+        return try? DatabaseManager.shared.container.mainContext.fetch(descriptor).first
+    }
+
+    @MainActor
+    private func record(_ outcome: NostrMessage.Outcome, for message: NostrMessage, eventID: UUID? = nil) {
+        // A redeem from the inbox screen may have finished first; never downgrade it
+        guard message.outcome != .redeemed else { return }
+        message.outcome = outcome
+        if let eventID { message.eventID = eventID }
+        do {
+            try DatabaseManager.shared.container.mainContext.save()
+        } catch {
+            nostrLogger.error("Failed to save nostr message outcome: \(error)")
         }
     }
     

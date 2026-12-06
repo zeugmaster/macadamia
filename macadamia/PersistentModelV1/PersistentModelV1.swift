@@ -761,7 +761,12 @@ enum AppSchemaV1: VersionedSchema {
 
         var keypair: NostrKeypair?
 
+        /// The received token (cashuB), kept so the inbox can show and redeem it after relays
+        /// stop replaying the message. Nil for rows recorded before the inbox existed.
+        var tokenString: String?
+
         enum Outcome: String {
+            case received      // retryable: stored, not attempted yet
             case redeemed      // terminal: proofs were swapped into the wallet
             case spent         // terminal: proofs were already spent elsewhere
             case unknownMint   // retryable: the user may add the mint later
@@ -773,12 +778,14 @@ enum AppSchemaV1: VersionedSchema {
         init(messageID: String,
              outcome: Outcome,
              eventID: UUID? = nil,
-             keypair: NostrKeypair?) {
+             keypair: NostrKeypair?,
+             tokenString: String? = nil) {
             self.messageID = messageID
             self.dateReceived = Date()
             self.outcomeRawValue = outcome.rawValue
             self.eventID = eventID
             self.keypair = keypair
+            self.tokenString = tokenString
         }
     }
 

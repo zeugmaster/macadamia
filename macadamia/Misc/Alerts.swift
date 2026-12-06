@@ -81,7 +81,11 @@ struct AlertDetail {
                 
             case .transactionUnbalanced:
                 self = AlertDetail(title: String(localized: "Transaction Unbalanced"), description: String(localized: "The transaction is unbalanced."))
-                
+
+            case .proofsPending, .outputsPending, .duplicateOutputs:
+                self = AlertDetail(title: String(localized: "Try Again"),
+                                   description: String(localized: "The mint is still busy with another request for this ecash. Your funds are safe. Try again in a moment."))
+
             // Add cases for other errors here...
             case .inputError(let message):
                 self = AlertDetail(title: String(localized: "Input Error"), description: message)
@@ -93,7 +97,7 @@ struct AlertDetail {
                 self = AlertDetail(title: String(localized: "Unknown Error"), description: message)
                 
             default:
-                self = AlertDetail(title: String(localized: "Unhandled Error"), description: String(describing: cashuError))
+                self = AlertDetail(title: String(localized: "Unhandled Error"), description: cashuError.localizedDescription)
             }
         case let macadamiaError as macadamiaError:
             switch macadamiaError {

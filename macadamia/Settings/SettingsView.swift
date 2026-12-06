@@ -31,7 +31,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink(destination: NostrSettingsView()) {
                         HStack {
-                            Text("Wallet Key & Relays")
+                            Text("Inbox & Relays")
                         }
                     }
                 } header: {

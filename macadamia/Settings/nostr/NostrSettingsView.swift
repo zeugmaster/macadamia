@@ -2,7 +2,7 @@
 //  NostrSettingsView.swift
 //  macadamia
 //
-//  Nostr settings: relay management and the per-request receive keys
+//  Nostr settings: relay management and the payment inbox
 //
 
 import SwiftUI
@@ -50,13 +50,11 @@ struct NostrSettingsView: View {
             }
 
             Section {
-                NavigationLink(destination: NostrKeyListView()) {
-                    Text("Receive Keys")
+                NavigationLink(destination: NostrInbox()) {
+                    Text("Inbox")
                 }
-            } header: {
-                Text("Keys")
             } footer: {
-                Text("A one-time key is generated for every payment request. Keys receive payments for 90 days.")
+                Text("Payments received via Nostr, their status and the one-time receive keys.")
             }
         }
         .navigationTitle("Nostr")

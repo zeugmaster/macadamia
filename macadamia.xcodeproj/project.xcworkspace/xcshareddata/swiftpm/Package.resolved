@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/cashu-swift.git",
       "state" : {
-        "revision" : "948cdbffe3f7cbf59c181f160ecdb97a69da5a70",
-        "version" : "0.6.0"
+        "revision" : "66627644326b110bfcf502a8fc25edf0d09db038",
+        "version" : "0.7.0"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/nostr-sdk-ios.git",
       "state" : {
-        "revision" : "127207882042203559af4178fb494848699613b2",
-        "version" : "0.3.8"
+        "revision" : "acde5a0bd53875b93283956b35b7ed8be0369ca6",
+        "version" : "0.3.9"
       }
     },
     {
