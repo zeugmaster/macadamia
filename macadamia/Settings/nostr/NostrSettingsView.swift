@@ -51,7 +51,10 @@ struct NostrSettingsView: View {
 
             Section {
                 NavigationLink(destination: NostrInbox()) {
-                    Text("Inbox")
+                    HStack {
+                        Image(systemName: "tray")
+                        Text("Inbox")
+                    }
                 }
             } footer: {
                 Text("Payments received via Nostr, their status and the one-time receive keys.")
