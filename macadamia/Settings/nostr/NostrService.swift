@@ -571,11 +571,8 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         let mintURLString = token.proofsByMint.keys.first ?? ""
         guard let mint = wallet.mints.first(where: { $0.recognizes(mintURLString) && !$0.hidden }) else {
             nostrLogger.warning("Received ecash from unknown mint: \(mintURLString)")
+            // No alert: an untrusted mint waits in the inbox, flagged by a badge on Settings
             record(.unknownMint, for: message)
-            if firstAttempt {
-                inboxAlert = AlertDetail(title: String(localized: "⚡ Incoming Ecash"),
-                                         description: String(localized: "Received ecash from an unknown mint (\(mintURLString)). Add this mint to redeem."))
-            }
             return
         }
 
@@ -605,8 +602,8 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
 
     @MainActor
     private func record(_ outcome: NostrMessage.Outcome, for message: NostrMessage, eventID: UUID? = nil) {
-        // A redeem from the inbox screen may have finished first; never downgrade it
-        guard message.outcome != .redeemed else { return }
+        // The inbox screen may have redeemed or declined it meanwhile; only a redeem overrides that
+        guard outcome == .redeemed || !message.outcome.isTerminal else { return }
         message.outcome = outcome
         if let eventID { message.eventID = eventID }
         do {

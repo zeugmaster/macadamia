@@ -16,6 +16,13 @@ struct macadamiaApp: App {
 
     init() {
         TorRuntime.shared.install()
+        // Amber tab badges (the Nostr inbox dot on Settings); iOS 26 ignores UITabBarItem.badgeColor
+        let tabBar = UITabBarAppearance()
+        for layout in [tabBar.stackedLayoutAppearance, tabBar.inlineLayoutAppearance, tabBar.compactInlineLayoutAppearance] {
+            layout.normal.badgeBackgroundColor = .systemOrange
+            layout.selected.badgeBackgroundColor = .systemOrange
+        }
+        UITabBar.appearance().standardAppearance = tabBar
     }
 
     var body: some Scene {

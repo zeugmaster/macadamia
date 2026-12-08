@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 let defaultRelayURLs = [
     URL(string: "wss://relay.snort.social")!,
@@ -13,6 +14,24 @@ let defaultRelayURLs = [
     URL(string: "wss://nos.lol")!,
     URL(string: "wss://relay.damus.io")!,
 ]
+
+/// Value-based pushes for Settings → Nostr, registered on the Settings stack. Destination
+/// links rebuilt on every relay state change hang the stack when RedeemView is pushed above them.
+enum NostrRoute: Hashable {
+    case settings, inbox, receiveKeys
+    case redeem(NostrMessage)
+    case event(Event)
+}
+
+/// Amber dot on the way to the inbox while a payment waits for the user to redeem or decline it.
+struct InboxAttentionDot: View {
+    var body: some View {
+        Circle()
+            .fill(.orange)
+            .frame(width: 8, height: 8)
+            .accessibilityLabel(Text("Action needed"))
+    }
+}
 
 struct NostrSettingsView: View {
     @AppStorage("savedURLs") private var savedURLsData: Data = {
@@ -30,6 +49,7 @@ struct NostrSettingsView: View {
     }
 
     @EnvironmentObject private var nostrService: NostrService
+    @Query private var nostrMessages: [NostrMessage]
 
     var body: some View {
         List {
@@ -50,10 +70,12 @@ struct NostrSettingsView: View {
             }
 
             Section {
-                NavigationLink(destination: NostrInbox()) {
+                NavigationLink(value: NostrRoute.inbox) {
                     HStack {
                         Image(systemName: "tray")
                         Text("Inbox")
+                        Spacer()
+                        if nostrMessages.contains(where: \.awaitsAction) { InboxAttentionDot() }
                     }
                 }
             } footer: {

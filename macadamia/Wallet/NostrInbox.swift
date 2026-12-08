@@ -23,15 +23,13 @@ struct NostrInbox: View {
 
     /// Proof state from the mint for messages not yet redeemed; absent while checking.
     @State private var liveStates: [String: Status] = [:]
-    @State private var redeeming: NostrMessage?
-    @State private var shownEvent: Event?
 
     private enum Status {
         case redeemed, spent, pending, unspent, unknownMint, unavailable, checking, tokenMissing
     }
 
     private var messages: [NostrMessage] {
-        allMessages.filter { $0.keypair?.wallet?.walletID == wallets.first?.walletID }
+        allMessages.filter { $0.keypair?.wallet?.walletID == wallets.first?.walletID && $0.outcome != .declined }
     }
 
     var body: some View {
@@ -49,7 +47,7 @@ struct NostrInbox: View {
             }
 
             Section {
-                NavigationLink(destination: NostrKeyListView()) {
+                NavigationLink(value: NostrRoute.receiveKeys) {
                     Text("Receive Keys")
                 }
             } footer: {
@@ -63,23 +61,6 @@ struct NostrInbox: View {
             if nostrService.hasRelayPool { nostrService.reconnect() }
             nostrService.processInbox()
             await checkStates()
-        }
-        // Sheets, not pushes: pushing RedeemView (dismiss + @Query) from this List spins the
-        // Settings NavigationStack in an endless update loop.
-        .sheet(item: $redeeming) { message in
-            NavigationStack {
-                RedeemView(tokenString: message.tokenString ?? "") {
-                    message.outcome = .redeemed
-                    try? modelContext.save()
-                }
-            }
-            // RedeemView leaves via dismissToRoot after success; here that closes the sheet
-            .environment(\.dismissToRoot, DismissToRootAction({ @MainActor in redeeming = nil }))
-        }
-        .sheet(item: $shownEvent) { event in
-            NavigationStack {
-                ReceiveEventSummary(event: event)
-            }
         }
     }
 
@@ -111,18 +92,9 @@ struct NostrInbox: View {
             Spacer()
             statusLabel(status)
         }
-        .contentShape(Rectangle())
 
-        if let action = action(for: message, status: status) {
-            Button(action: action) {
-                HStack {
-                    content
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .buttonStyle(.plain)
+        if let route = route(for: message, status: status) {
+            NavigationLink(value: route) { content }
         } else {
             content
         }
@@ -145,22 +117,22 @@ struct NostrInbox: View {
     private func status(of message: NostrMessage) -> Status {
         switch message.outcome {
         case .redeemed: return .redeemed
-        case .spent: return .spent
+        case .spent, .declined: return .spent // declined rows are filtered out above
         case _ where message.tokenString == nil: return .tokenMissing
         case .unknownMint: return .unknownMint
         case .received, .failed: return liveStates[message.messageID] ?? .checking
         }
     }
 
-    private func action(for message: NostrMessage, status: Status) -> (() -> Void)? {
+    private func route(for message: NostrMessage, status: Status) -> NostrRoute? {
         switch status {
         case .unspent, .unknownMint, .unavailable:
-            return { redeeming = message }
+            return .redeem(message)
         case .redeemed:
             guard let eventID = message.eventID,
                   let event = try? modelContext.fetch(FetchDescriptor<Event>(predicate: #Predicate<Event> { $0.eventID == eventID })).first
             else { return nil }
-            return { shownEvent = event }
+            return .event(event)
         default:
             return nil
         }

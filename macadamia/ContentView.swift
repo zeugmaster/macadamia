@@ -11,6 +11,7 @@ struct ContentView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Query private var wallets: [Wallet]
+    @Query private var nostrMessages: [NostrMessage]
     
     private var activeWallet: Wallet? {
         get {
@@ -79,6 +80,8 @@ struct ContentView: View {
                         Image(systemName: "gear")
                         Text("Settings")
                     }
+                    // Empty text draws a dot without a number; amber via UITabBarItem appearance
+                    .badge(nostrMessages.contains(where: \.awaitsAction) ? Text(verbatim: "") : nil)
                     .tag(Tab.settings)
             }
             .safeAreaInset(edge: .top, spacing: 0) {

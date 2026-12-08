@@ -771,9 +771,14 @@ enum AppSchemaV1: VersionedSchema {
             case spent         // terminal: proofs were already spent elsewhere
             case unknownMint   // retryable: the user may add the mint later
             case failed        // retryable: transient network or mint error
+            case declined      // terminal: the user turned it down; kept so relay replays stay ignored
 
-            var isTerminal: Bool { self == .redeemed || self == .spent }
+            var isTerminal: Bool { self == .redeemed || self == .spent || self == .declined }
         }
+
+        /// A payment from a mint the active wallet doesn't know, waiting for the user to
+        /// redeem or decline it.
+        var awaitsAction: Bool { outcome == .unknownMint && keypair?.wallet?.active == true }
 
         init(messageID: String,
              outcome: Outcome,
