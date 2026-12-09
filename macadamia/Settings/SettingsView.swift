@@ -1,8 +1,10 @@
 import SwiftUI
+import SwiftData
 import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
+    @Query private var nostrMessages: [NostrMessage]
     
     let sourceRepoURL = URL(string: "https://github.com/zeugmaster/macadamia")!
     let mailURL = URL(string: "mailto:contact@macadamia.cash")!
@@ -10,6 +12,7 @@ struct SettingsView: View {
     
     @State private var hiddenMenuShowing: Bool = false
     @State private var showReleaseNotes: Bool = false
+    @State private var nostrPath: [NostrRoute] = []
 
     var appVersion: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
@@ -18,7 +21,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $nostrPath) {
             List {
                 Section {
                     NavigationLink(destination: MnemonicView()) { Text("Seed Phrase") }
@@ -29,9 +32,11 @@ struct SettingsView: View {
                 }
                 
                 Section {
-                    NavigationLink(destination: NostrSettingsView()) {
+                    NavigationLink(value: NostrRoute.settings) {
                         HStack {
-                            Text("Wallet Key & Relays")
+                            Text("Inbox & Relays")
+                            Spacer()
+                            InboxAttentionDot(visible: nostrMessages.contains(where: \.awaitsAction))
                         }
                     }
                 } header: {
@@ -122,6 +127,43 @@ struct SettingsView: View {
                 .toolbar(.visible, for: .tabBar)
             }
             .navigationTitle("Settings")
+            .navigationDestination(for: NostrRoute.self) { route in
+                switch route {
+                case .settings: NostrSettingsView()
+                case .inbox: NostrInbox()
+                case .receiveKeys: NostrKeyListView()
+                case .event(let event): ReceiveEventSummary(event: event)
+                case .payment(let message, let status): NostrPaymentDetail(message: message, status: status)
+                case .redeem(let message):
+                    RedeemView(tokenString: message.tokenString ?? "") {
+                        // Kept in the database so relay replays stay ignored; the inbox shows it as declined
+                        if message.outcome != .declined {
+                            Button {
+                                message.outcome = .declined
+                                try? message.modelContext?.save()
+                                if nostrPath.last == route { nostrPath.removeLast() }
+                            } label: {
+                                HStack {
+                                    Spacer()
+                                    Image(systemName: "trash")
+                                    Text("Decline")
+                                    Spacer()
+                                }
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.red)
+                            }
+                        }
+                    } onSuccess: {
+                        message.outcome = .redeemed
+                        try? message.modelContext?.save()
+                    }
+                    // RedeemView leaves via dismissToRoot after success: back to the inbox,
+                    // unless the user already left this screen
+                    .environment(\.dismissToRoot, DismissToRootAction({ @MainActor in
+                        if nostrPath.last == route { nostrPath.removeLast() }
+                    }))
+                }
+            }
         }
     }
 }

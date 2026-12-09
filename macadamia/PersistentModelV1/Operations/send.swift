@@ -140,7 +140,8 @@ extension CashuError {
     var isMintRejection: Bool {
         switch self {
         case .alreadySpent, .transactionUnbalanced, .blindedMessageAlreadySigned, .keysetInactive,
-             .unitIsNotSupported, .amountOutsideOfLimitRange: true
+             .unitIsNotSupported, .amountOutsideOfLimitRange, .proofsPending, .outputsPending,
+             .duplicateInputs, .duplicateOutputs, .keysetUnknown, .keysetExpired: true
         default: false
         }
     }

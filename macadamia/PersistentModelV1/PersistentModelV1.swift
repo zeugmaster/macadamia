@@ -761,24 +761,36 @@ enum AppSchemaV1: VersionedSchema {
 
         var keypair: NostrKeypair?
 
+        /// The received token (cashuB), kept so the inbox can show and redeem it after relays
+        /// stop replaying the message. Nil for rows recorded before the inbox existed.
+        var tokenString: String?
+
         enum Outcome: String {
+            case received      // retryable: stored, not attempted yet
             case redeemed      // terminal: proofs were swapped into the wallet
             case spent         // terminal: proofs were already spent elsewhere
             case unknownMint   // retryable: the user may add the mint later
             case failed        // retryable: transient network or mint error
+            case declined      // terminal: the user turned it down; kept so relay replays stay ignored
 
-            var isTerminal: Bool { self == .redeemed || self == .spent }
+            var isTerminal: Bool { self == .redeemed || self == .spent || self == .declined }
         }
+
+        /// A payment from a mint the active wallet doesn't know, waiting for the user to
+        /// redeem or decline it.
+        var awaitsAction: Bool { outcome == .unknownMint && keypair?.wallet?.active == true }
 
         init(messageID: String,
              outcome: Outcome,
              eventID: UUID? = nil,
-             keypair: NostrKeypair?) {
+             keypair: NostrKeypair?,
+             tokenString: String? = nil) {
             self.messageID = messageID
             self.dateReceived = Date()
             self.outcomeRawValue = outcome.rawValue
             self.eventID = eventID
             self.keypair = keypair
+            self.tokenString = tokenString
         }
     }
 

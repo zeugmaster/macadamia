@@ -328,6 +328,7 @@ final class NostrKeyTests: XCTestCase {
 
         XCTAssertTrue(NostrMessage.Outcome.redeemed.isTerminal)
         XCTAssertTrue(NostrMessage.Outcome.spent.isTerminal)
+        XCTAssertTrue(NostrMessage.Outcome.declined.isTerminal)
         XCTAssertFalse(NostrMessage.Outcome.unknownMint.isTerminal)
         XCTAssertFalse(NostrMessage.Outcome.failed.isTerminal)
 

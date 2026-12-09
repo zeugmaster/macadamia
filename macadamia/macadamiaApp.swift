@@ -12,6 +12,7 @@ struct macadamiaApp: App {
     @StateObject private var nostrService = NostrService()
 
     @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
 
     init() {
         TorRuntime.shared.install()
@@ -25,10 +26,17 @@ struct macadamiaApp: App {
                 .markdownImageProvider(WalletMarkdownImages())
                 .markdownInlineImageProvider(WalletMarkdownImages())
                 .onChange(of: scenePhase, initial: true) { _, phase in
-                    if phase == .background { TorRuntime.shared.suspend() }
+                    if phase == .background {
+                        TorRuntime.shared.suspend()
+                        wasInBackground = true
+                    }
                     if phase == .active {
                         TorRuntime.shared.resume()
-                        if nostrService.hasRelayPool { nostrService.reconnect() }
+                        // iOS may have dropped the sockets while suspended. Brief trips through
+                        // .inactive (Control Center, notifications) leave them intact.
+                        if wasInBackground, nostrService.hasRelayPool { nostrService.reconnect() }
+                        wasInBackground = false
+                        nostrService.processInbox()
                     }
                 }
         }

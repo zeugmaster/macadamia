@@ -332,8 +332,6 @@ struct RedeemView<AdditionalControls: View>: View {
             return
         }
 
-        let tokenUnit = Unit(code: token.unit)
-
         // make sure the mint is known AND NOT HIDDEN
         guard let mint = activeWallet.mints.first(where: {
                 $0.recognizes(token.proofsByMint.keys.first) &&
@@ -343,36 +341,11 @@ struct RedeemView<AdditionalControls: View>: View {
         }
         
         buttonState = .loading()
-        
-        let keyString = activeWallet.privateKeyData.map { String(bytes: $0) }
-        
+
         Task {
             do {
-                let receiveResult = try await CashuSwift.receive(token: token,
-                                                                 of: CashuSwift.Mint(mint),
-                                                                 seed: activeWallet.seed,
-                                                                 privateKey: keyString, session: try await NetworkController.shared.session(for: mint.url)) // if the token is not locked the key is ignored
-                redeemLogger.info("""
-                                  DLEQ verification for input: \(String(describing: receiveResult.inputDLEQ)), 
-                                  output: \(String(describing: receiveResult.outputDLEQ))
-                                  """)
-                
-                let proofs = try mint.addProofs(receiveResult.proofs, to: modelContext)
-                
-                let event = Event.receiveEvent(unit: tokenUnit,
-                                               shortDescription: "Receive",
-                                               wallet: activeWallet,
-                                               amount: proofs.sum,
-                                               longDescription: "",
-                                               proofs: proofs,
-                                               memo: token.memo ?? "",
-                                               mint: mint,
-                                               redeemed: true)
-                event.inputFee = token.sum() - proofs.sum
-                
-                modelContext.insert(event)
-                try modelContext.save()
-                
+                try await AppSchemaV1.receive(token: token, mint: mint, wallet: activeWallet, modelContext: modelContext)
+
                 buttonState = .success()
                 
                 if let onSuccess {

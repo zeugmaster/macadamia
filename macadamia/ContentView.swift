@@ -11,6 +11,7 @@ struct ContentView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Query private var wallets: [Wallet]
+    @Query private var nostrMessages: [NostrMessage]
     
     private var activeWallet: Wallet? {
         get {
@@ -45,7 +46,8 @@ struct ContentView: View {
     @State private var showAlert = false
     @State private var currentAlert: AlertDetail?
 
-    enum Tab {
+    /// Raw values follow the tab order, for `tabIndication(_:at:)`.
+    enum Tab: Int {
         case wallet
         case mints
         case settings
@@ -81,6 +83,7 @@ struct ContentView: View {
                     }
                     .tag(Tab.settings)
             }
+            .tabIndication(nostrMessages.contains(where: \.awaitsAction) ? .attention : nil, at: Tab.settings.rawValue)
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Only while requests have to wait; a working connection needs no banner.
                 if network.torOnly, network.torState != .connected {
@@ -125,7 +128,8 @@ struct ContentView: View {
             NostrKeyMigrator.run(context: modelContext)
             Task { @MainActor in
                 if let activeWallet {
-                    for mint in activeWallet.mints {
+                    // Hidden mints wait until they are shown again, so an onion one doesn't start Tor
+                    for mint in activeWallet.mints where !mint.hidden {
                         do {
                             let newKeysets = try await CashuSwift.updatedKeysetsForMint(CashuSwift.Mint(mint), session: try await NetworkController.shared.session(for: mint.url))
                             mint.mergeKeysets(newKeysets)

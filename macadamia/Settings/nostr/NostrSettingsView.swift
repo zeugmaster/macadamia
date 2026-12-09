@@ -2,10 +2,11 @@
 //  NostrSettingsView.swift
 //  macadamia
 //
-//  Nostr settings: relay management and the per-request receive keys
+//  Nostr settings: relay management and the payment inbox
 //
 
 import SwiftUI
+import SwiftData
 
 let defaultRelayURLs = [
     URL(string: "wss://relay.snort.social")!,
@@ -13,6 +14,48 @@ let defaultRelayURLs = [
     URL(string: "wss://nos.lol")!,
     URL(string: "wss://relay.damus.io")!,
 ]
+
+/// Value-based pushes for Settings → Nostr, registered on the Settings stack. Destination
+/// links rebuilt on every relay state change hang the stack when RedeemView is pushed above them.
+enum NostrRoute: Hashable {
+    case settings, inbox, receiveKeys
+    case redeem(NostrMessage)
+    case event(Event)
+    case payment(NostrMessage, NostrInbox.Status)
+}
+
+/// Amber dot on the way to the inbox while a payment waits for the user to redeem or decline it.
+/// Always laid out and faded via opacity, so the row never shifts.
+struct InboxAttentionDot: View {
+    let visible: Bool
+    @State private var shown: Bool
+    @State private var onScreen = false
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 6
+
+    init(visible: Bool) {
+        self.visible = visible
+        _shown = State(initialValue: visible)
+    }
+
+    var body: some View {
+        Circle()
+            .fill(.orange)
+            .frame(width: size, height: size)
+            .opacity(shown ? 1 : 0)
+            .accessibilityLabel(Text("Action needed"))
+            .accessibilityHidden(!visible)
+            .onAppear {
+                onScreen = true
+                // Changed while covered (handled in the inbox, arrived on another tab):
+                // fade once the back or tab transition is over, so the change is seen
+                if shown != visible { withAnimation(.easeInOut.delay(0.35)) { shown = visible } }
+            }
+            .onDisappear { onScreen = false }
+            .onChange(of: visible) { _, newValue in
+                if onScreen { withAnimation(.easeInOut) { shown = newValue } }
+            }
+    }
+}
 
 struct NostrSettingsView: View {
     @AppStorage("savedURLs") private var savedURLsData: Data = {
@@ -30,11 +73,13 @@ struct NostrSettingsView: View {
     }
 
     @EnvironmentObject private var nostrService: NostrService
+    @Query private var nostrMessages: [NostrMessage]
 
     var body: some View {
         List {
             Section {
                 Toggle("Auto-connect to Relays", isOn: $autoConnectEnabled)
+                    .tint(.accent)
 
                 NavigationLink(destination: Relays(urls: savedURLs)) {
                     HStack {
@@ -50,13 +95,16 @@ struct NostrSettingsView: View {
             }
 
             Section {
-                NavigationLink(destination: NostrKeyListView()) {
-                    Text("Receive Keys")
+                NavigationLink(value: NostrRoute.inbox) {
+                    HStack {
+                        Image(systemName: "tray")
+                        Text("Inbox")
+                        Spacer()
+                        InboxAttentionDot(visible: nostrMessages.contains(where: \.awaitsAction))
+                    }
                 }
-            } header: {
-                Text("Keys")
             } footer: {
-                Text("A one-time key is generated for every payment request. Keys receive payments for 90 days.")
+                Text("Payments received via Nostr, their status and the one-time receive keys.")
             }
         }
         .navigationTitle("Nostr")
