@@ -24,12 +24,35 @@ enum NostrRoute: Hashable {
 }
 
 /// Amber dot on the way to the inbox while a payment waits for the user to redeem or decline it.
+/// Always laid out and faded via opacity, so the row never shifts.
 struct InboxAttentionDot: View {
+    let visible: Bool
+    @State private var shown: Bool
+    @State private var onScreen = false
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 6
+
+    init(visible: Bool) {
+        self.visible = visible
+        _shown = State(initialValue: visible)
+    }
+
     var body: some View {
         Circle()
             .fill(.orange)
-            .frame(width: 8, height: 8)
+            .frame(width: size, height: size)
+            .opacity(shown ? 1 : 0)
             .accessibilityLabel(Text("Action needed"))
+            .accessibilityHidden(!visible)
+            .onAppear {
+                onScreen = true
+                // Changed while covered (handled in the inbox, arrived on another tab):
+                // fade once the back or tab transition is over, so the change is seen
+                if shown != visible { withAnimation(.easeInOut.delay(0.35)) { shown = visible } }
+            }
+            .onDisappear { onScreen = false }
+            .onChange(of: visible) { _, newValue in
+                if onScreen { withAnimation(.easeInOut) { shown = newValue } }
+            }
     }
 }
 
@@ -55,6 +78,7 @@ struct NostrSettingsView: View {
         List {
             Section {
                 Toggle("Auto-connect to Relays", isOn: $autoConnectEnabled)
+                    .tint(.accent)
 
                 NavigationLink(destination: Relays(urls: savedURLs)) {
                     HStack {
@@ -75,7 +99,7 @@ struct NostrSettingsView: View {
                         Image(systemName: "tray")
                         Text("Inbox")
                         Spacer()
-                        if nostrMessages.contains(where: \.awaitsAction) { InboxAttentionDot() }
+                        InboxAttentionDot(visible: nostrMessages.contains(where: \.awaitsAction))
                     }
                 }
             } footer: {

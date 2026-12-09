@@ -36,7 +36,7 @@ struct SettingsView: View {
                         HStack {
                             Text("Inbox & Relays")
                             Spacer()
-                            if nostrMessages.contains(where: \.awaitsAction) { InboxAttentionDot() }
+                            InboxAttentionDot(visible: nostrMessages.contains(where: \.awaitsAction))
                         }
                     }
                 } header: {
@@ -136,10 +136,19 @@ struct SettingsView: View {
                 case .redeem(let message):
                     RedeemView(tokenString: message.tokenString ?? "") {
                         // Kept in the database so relay replays stay ignored, hidden from the inbox
-                        Button("Decline", role: .destructive) {
+                        Button {
                             message.outcome = .declined
                             try? message.modelContext?.save()
                             if nostrPath.last == route { nostrPath.removeLast() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                Image(systemName: "trash")
+                                Text("Decline")
+                                Spacer()
+                            }
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.red)
                         }
                     } onSuccess: {
                         message.outcome = .redeemed
