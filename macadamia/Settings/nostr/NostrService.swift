@@ -74,10 +74,10 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     }
     
     private var relayPool: RelayPool?
-    private var connectionTasks: [Task<Void, Never>] = []
+    private var connectionTasks = [URL: Task<Void, Never>]()
+    private var retryDelays = [URL: TimeInterval]()
     private var policyObserver: AnyCancellable?
     private var messageSubscriptionId: String?
-    private var cancellables = Set<AnyCancellable>()
     private var relayCancellables = [URL: AnyCancellable]()
     private var eventsCancellable: AnyCancellable?
 
@@ -110,46 +110,83 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         relayURLs = savedURLs
     }
     
+    /// Starts the relay pool, or, if it exists, immediately replaces every relay that is
+    /// not connected or connecting. Call before anything that needs Nostr.
     @MainActor
     func connect() {
-        guard relayPool == nil else { return }
-        let pool = RelayPool()
-        relayPool = pool
-        relayURLs = savedURLs
+        if relayPool == nil {
+            relayPool = RelayPool()
+            relayURLs = savedURLs
+            savedURLs.forEach { startRelay($0) }
+            return
+        }
         for url in savedURLs {
-            connectionStates[url] = .connecting
-            connectionTasks.append(Task { @MainActor [weak self, weak pool] in
-                do {
-                    let session = try await NetworkController.shared.session(for: url)
-                    try Task.checkCancellation()
-                    guard let self, let pool, relayPool === pool else { return }
-                    let relay = try Relay(url: url, session: session)
-                    subscribeToRelayState(relay)
-                    pool.add(relay: relay)
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    self?.connectionStates[url] = .error(error)
-                }
-            })
+            switch connectionStates[url] {
+            case .connected, .connecting: continue
+            default: startRelay(url)
+            }
         }
     }
 
+    /// Builds a fresh `Relay` for `url`, replacing any old one. A relay whose socket failed
+    /// (e.g. killed while the app was suspended) never recovers, so it is always rebuilt.
+    @MainActor
+    private func startRelay(_ url: URL, after delay: TimeInterval = 0) {
+        guard let pool = relayPool else { return }
+        connectionTasks[url]?.cancel()
+        relayCancellables[url] = nil
+        pool.removeRelay(withURL: url)
+        connectionTasks[url] = Task { @MainActor [weak self, weak pool] in
+            do {
+                if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+                self?.connectionStates[url] = .connecting
+                let session = try await NetworkController.shared.session(for: url)
+                try Task.checkCancellation()
+                guard let self, let pool, relayPool === pool else { return }
+                let relay = try Relay(url: url, session: session)
+                subscribeToRelayState(relay)
+                pool.add(relay: relay)
+            } catch {
+                guard !Task.isCancelled, let self else { return }
+                connectionStates[url] = .error(error)
+                scheduleRetry(url)
+            }
+        }
+    }
+
+    /// Retries a dropped relay after 2 s, doubling up to 60 s. Reset once it connects.
+    @MainActor
+    private func scheduleRetry(_ url: URL) {
+        let delay = min(retryDelays[url, default: 1] * 2, 60)
+        retryDelays[url] = delay
+        nostrLogger.info("Relay \(url) dropped, retrying in \(delay)s")
+        startRelay(url, after: delay)
+    }
+
     /// Subscribes to state changes for a single relay
+    @MainActor
     private func subscribeToRelayState(_ relay: Relay) {
         nostrLogger.info("Setting up state observer for relay: \(relay.url)")
-        
-        let cancellable = relay.$state
+
+        relayCancellables[relay.url] = relay.$state
+            .dropFirst() // the initial .notConnected before the pool connects it
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] newState in
-                nostrLogger.info("Relay \(relay.url) state changed to: \(String(describing: newState))")
-                self?.connectionStates[relay.url] = newState
-                
-                if newState == .connected {
-                    self?.checkAndStartListening()
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    nostrLogger.info("Relay \(relay.url) state changed to: \(String(describing: newState))")
+                    self.connectionStates[relay.url] = newState
+                    switch newState {
+                    case .connected:
+                        self.retryDelays[relay.url] = nil
+                        self.checkAndStartListening()
+                    case .notConnected, .error:
+                        self.scheduleRetry(relay.url)
+                    case .connecting:
+                        break
+                    }
                 }
             }
-        
-        relayCancellables[relay.url] = cancellable
-        cancellable.store(in: &cancellables)
     }
     
     // MARK: - Dynamic Relay Management
@@ -252,13 +289,14 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     }
     
     @MainActor func disconnect() {
-        connectionTasks.forEach { $0.cancel() }
+        connectionTasks.values.forEach { $0.cancel() }
         connectionTasks.removeAll()
+        retryDelays.removeAll()
+        // Stop observing first, so the intentional disconnect doesn't schedule retries
+        relayCancellables.removeAll()
         stopListeningForEcashMessages()
         relayPool?.disconnect()
         relayPool = nil
-        cancellables.removeAll()
-        relayCancellables.removeAll()
         eventsCancellable = nil
         connectionStates.removeAll()
         nostrLogger.info("Disconnected from relays")
@@ -282,11 +320,10 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
             return
         }
 
-        if relayPool == nil {
-            // Subscription follows once relays report .connected
-            connect()
-            return
-        }
+        let hadPool = relayPool != nil
+        connect() // starts the pool, or replaces relays whose sockets failed
+        // A new pool subscribes once its relays report .connected
+        guard hadPool else { return }
 
         if isListeningForMessages {
             Task { @MainActor in

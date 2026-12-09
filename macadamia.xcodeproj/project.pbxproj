@@ -900,7 +900,7 @@
 			repositoryURL = "https://github.com/zeugmaster/nostr-sdk-ios.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.3.8;
+				minimumVersion = 0.3.9;
 			};
 		};
 		70A000032F00000000000001 /* XCRemoteSwiftPackageReference "Tor.framework" */ = {
