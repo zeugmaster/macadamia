@@ -24,12 +24,27 @@ struct NostrInbox: View {
     /// Proof state from the mint for messages not yet redeemed; absent while checking.
     @State private var liveStates: [String: Status] = [:]
 
-    private enum Status {
-        case redeemed, spent, pending, unspent, unknownMint, unavailable, checking, tokenMissing
+    enum Status: Hashable {
+        case redeemed, spent, pending, unspent, unknownMint, unavailable, checking, tokenMissing, declined
+
+        @ViewBuilder
+        var label: some View {
+            switch self {
+            case .redeemed: Text("Redeemed").foregroundStyle(.green)
+            case .spent: Text("Spent").foregroundStyle(.secondary)
+            case .pending: Text("Pending").foregroundStyle(.orange)
+            case .unspent: Text("Unspent")
+            case .unknownMint: Text("Unknown mint").foregroundStyle(.orange)
+            case .unavailable: Text("Couldn't check").foregroundStyle(.secondary)
+            case .checking: ProgressView()
+            case .tokenMissing: Text("Token not stored").foregroundStyle(.secondary)
+            case .declined: Text("Declined").foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var messages: [NostrMessage] {
-        allMessages.filter { $0.keypair?.wallet?.walletID == wallets.first?.walletID && $0.outcome != .declined }
+        allMessages.filter { $0.keypair?.wallet?.walletID == wallets.first?.walletID }
     }
 
     var body: some View {
@@ -90,51 +105,37 @@ struct NostrInbox: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            statusLabel(status)
+            status.label
         }
 
-        if let route = route(for: message, status: status) {
-            NavigationLink(value: route) { content }
-        } else {
-            content
-        }
-    }
-
-    @ViewBuilder
-    private func statusLabel(_ status: Status) -> some View {
-        switch status {
-        case .redeemed: Text("Redeemed").foregroundStyle(.green)
-        case .spent: Text("Spent").foregroundStyle(.secondary)
-        case .pending: Text("Pending").foregroundStyle(.orange)
-        case .unspent: Text("Unspent")
-        case .unknownMint: Text("Unknown mint").foregroundStyle(.orange)
-        case .unavailable: Text("Couldn't check").foregroundStyle(.secondary)
-        case .checking: ProgressView()
-        case .tokenMissing: Text("Token not stored").foregroundStyle(.secondary)
-        }
+        NavigationLink(value: route(for: message, status: status)) { content }
     }
 
     private func status(of message: NostrMessage) -> Status {
         switch message.outcome {
         case .redeemed: return .redeemed
-        case .spent, .declined: return .spent // declined rows are filtered out above
+        case .spent: return .spent
         case _ where message.tokenString == nil: return .tokenMissing
+        case .declined: return .declined
         case .unknownMint: return .unknownMint
         case .received, .failed: return liveStates[message.messageID] ?? .checking
         }
     }
 
-    private func route(for message: NostrMessage, status: Status) -> NostrRoute? {
+    /// Redeemable payments open the redeem screen (a declined one too, to undo the decline),
+    /// redeemed ones their history entry, the rest a read-only summary.
+    private func route(for message: NostrMessage, status: Status) -> NostrRoute {
         switch status {
-        case .unspent, .unknownMint, .unavailable:
+        case .unspent, .unknownMint, .unavailable, .checking, .declined:
             return .redeem(message)
         case .redeemed:
-            guard let eventID = message.eventID,
-                  let event = try? modelContext.fetch(FetchDescriptor<Event>(predicate: #Predicate<Event> { $0.eventID == eventID })).first
-            else { return nil }
-            return .event(event)
-        default:
-            return nil
+            if let eventID = message.eventID,
+               let event = try? modelContext.fetch(FetchDescriptor<Event>(predicate: #Predicate<Event> { $0.eventID == eventID })).first {
+                return .event(event)
+            }
+            return .payment(message, status)
+        case .spent, .pending, .tokenMissing:
+            return .payment(message, status)
         }
     }
 
@@ -176,6 +177,41 @@ struct NostrInbox: View {
             message.outcome = .spent
         }
         try? modelContext.save()
+    }
+}
+
+/// A received payment that can't be redeemed: spent, pending, or received before tokens were stored.
+struct NostrPaymentDetail: View {
+    let message: NostrMessage
+    let status: NostrInbox.Status
+
+    var body: some View {
+        let token = try? message.tokenString?.deserializeToken()
+        List {
+            if let tokenString = message.tokenString {
+                Section {
+                    TokenText(text: tokenString)
+                        .frame(idealHeight: 60)
+                } header: {
+                    Text("cashu Token")
+                }
+            }
+            Section {
+                if let token {
+                    LabeledContent("Amount") { AmountView(amount: token.sum(), unit: Unit(code: token.unit)) }
+                    if let host = token.proofsByMint.keys.first.flatMap({ URL(string: $0)?.host() }) {
+                        LabeledContent("Mint", value: host)
+                    }
+                    if let memo = token.memo, !memo.isEmpty {
+                        LabeledContent("Memo", value: memo)
+                    }
+                }
+                LabeledContent("Received", value: message.dateReceived.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Status") { status.label }
+            }
+        }
+        .navigationTitle("Payment")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

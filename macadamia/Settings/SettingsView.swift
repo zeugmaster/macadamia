@@ -133,22 +133,25 @@ struct SettingsView: View {
                 case .inbox: NostrInbox()
                 case .receiveKeys: NostrKeyListView()
                 case .event(let event): ReceiveEventSummary(event: event)
+                case .payment(let message, let status): NostrPaymentDetail(message: message, status: status)
                 case .redeem(let message):
                     RedeemView(tokenString: message.tokenString ?? "") {
-                        // Kept in the database so relay replays stay ignored, hidden from the inbox
-                        Button {
-                            message.outcome = .declined
-                            try? message.modelContext?.save()
-                            if nostrPath.last == route { nostrPath.removeLast() }
-                        } label: {
-                            HStack {
-                                Spacer()
-                                Image(systemName: "trash")
-                                Text("Decline")
-                                Spacer()
+                        // Kept in the database so relay replays stay ignored; the inbox shows it as declined
+                        if message.outcome != .declined {
+                            Button {
+                                message.outcome = .declined
+                                try? message.modelContext?.save()
+                                if nostrPath.last == route { nostrPath.removeLast() }
+                            } label: {
+                                HStack {
+                                    Spacer()
+                                    Image(systemName: "trash")
+                                    Text("Decline")
+                                    Spacer()
+                                }
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.red)
                             }
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.red)
                         }
                     } onSuccess: {
                         message.outcome = .redeemed

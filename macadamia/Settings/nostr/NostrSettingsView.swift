@@ -21,6 +21,7 @@ enum NostrRoute: Hashable {
     case settings, inbox, receiveKeys
     case redeem(NostrMessage)
     case event(Event)
+    case payment(NostrMessage, NostrInbox.Status)
 }
 
 /// Amber dot on the way to the inbox while a payment waits for the user to redeem or decline it.
