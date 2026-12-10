@@ -79,7 +79,7 @@ struct NostrSettingsView: View {
         List {
             Section {
                 Toggle("Auto-connect to Relays", isOn: $autoConnectEnabled)
-                    .tint(.accent)
+                    .tint(.secondary)
 
                 NavigationLink(destination: Relays(urls: savedURLs)) {
                     HStack {
