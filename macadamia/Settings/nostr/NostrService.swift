@@ -565,6 +565,11 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     private func redeem(_ message: NostrMessage) async {
         guard let wallet = activeWallet(),
               let token = try? message.tokenString?.deserializeToken() else { return }
+        // Stored before amounts were checked on arrival; retrying would never succeed.
+        guard Self.hasValidAmounts(Array(token.proofsByMint.values.joined())) else {
+            record(.declined, for: message)
+            return
+        }
         let firstAttempt = message.outcome == .received
         let context = DatabaseManager.shared.container.mainContext
 
@@ -602,6 +607,8 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
 
     @MainActor
     private func record(_ outcome: NostrMessage.Outcome, for message: NostrMessage, eventID: UUID? = nil) {
+        // Deleting the receive key during the redeem deletes its messages; a deleted model must not be touched.
+        guard !message.isDeleted, message.modelContext != nil else { return }
         // The inbox screen may have redeemed or declined it meanwhile; only a redeem overrides that
         guard outcome == .redeemed || !message.outcome.isTerminal else { return }
         message.outcome = outcome
@@ -613,6 +620,11 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         }
     }
     
+    /// DMs are untrusted: proof amounts no wallet could hold are rejected before anything is stored.
+    private static func hasValidAmounts(_ proofs: [some ProofRepresenting]) -> Bool {
+        !proofs.isEmpty && proofs.allSatisfy { $0.amount > 0 } && proofs.saturatingSum(\.amount) < .max
+    }
+
     /// Attempts to decode content as a PaymentRequestPayload
     /// Returns the decoded payload if successful, nil otherwise
     private func decodePaymentRequestPayload(_ content: String) -> CashuSwift.PaymentRequestPayload? {
@@ -623,6 +635,10 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         
         do {
             let payload = try JSONDecoder().decode(CashuSwift.PaymentRequestPayload.self, from: data)
+            guard Self.hasValidAmounts(payload.proofs) else {
+                nostrLogger.warning("Ignoring PaymentRequestPayload with invalid proof amounts")
+                return nil
+            }
             nostrLogger.debug("Successfully decoded PaymentRequestPayload")
             return payload
         } catch {

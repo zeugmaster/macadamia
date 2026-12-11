@@ -24,8 +24,8 @@ struct LNURLPayView: View {
     
     private var inputWithinfLimits: Bool {
         if let payResponse {
-            return (Int(payResponse.minSendableSat)...Int(payResponse.maxSendableSat))
-                    .contains(amount)
+            // Not a ClosedRange: a server sending min > max must not trap.
+            return amount >= Int(payResponse.minSendableSat) && amount <= Int(payResponse.maxSendableSat)
         }
         return true
     }
@@ -132,7 +132,7 @@ struct LNURLPayView: View {
                 guard let callback = URL(string: payResponse.callback) else { throw NetworkController.Error.invalidURL }
                 let session = try await NetworkController.shared.session(for: callback)
                 let paymentRequest = try await LNURL(session: session).pay.requestInvoice(from: payResponse,
-                                                                               amountMsat: Int64(amount * 1000))
+                                                                               amountMsat: Int64(amount.saturatingMultiply(1000)))
                 
                 invoiceString = paymentRequest.pr
             } catch {

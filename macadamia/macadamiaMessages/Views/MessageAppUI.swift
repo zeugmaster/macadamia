@@ -175,7 +175,7 @@ struct MintGridItem: View {
                    let iconURL = URL(string: iconURLString) {
                     
                     let (data, _) = try await NetworkController.shared.data(from: iconURL)
-                    if let image = UIImage(data: data) {
+                    if let image = UIImage(downsampling: data) {
                         await MainActor.run {
                             mintIcon = image
                             isLoadingIcon = false
@@ -259,7 +259,7 @@ struct MessageSendView: View {
                        let urlString = info.iconUrl,
                        let url = URL(string: urlString) {
                         if let (data, _) = try? await NetworkController.shared.data(from: url),
-                           let image = UIImage(data: data) {
+                           let image = UIImage(downsampling: data) {
                             await MainActor.run {
                                 withAnimation {
                                     self.mintIcon = image

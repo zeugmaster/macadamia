@@ -6,7 +6,7 @@ struct WalletMarkdownImages: ImageProvider, InlineImageProvider {
 
     func image(with url: URL, label: String) async throws -> Image {
         let (data, _) = try await NetworkController.shared.data(from: url)
-        guard let image = UIImage(data: data), let pixels = image.cgImage else { throw URLError(.cannotDecodeContentData) }
+        guard let image = UIImage(downsampling: data), let pixels = image.cgImage else { throw URLError(.cannotDecodeContentData) }
         return Image(pixels, scale: image.scale, label: Text(label))
     }
 

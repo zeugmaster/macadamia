@@ -117,7 +117,7 @@ extension AppSchemaV1 {
                                      modelContext: ModelContext) throws -> CashuSwift.Token {
         do {
             let inputs = event.proofs ?? []
-            event.inputFee = inputs.sum - result.send.sum - result.change.sum
+            event.inputFee = inputs.sum.saturatingSubtract(result.send.sum).saturatingSubtract(result.change.sum)
             inputs.setState(.spent)
             try mint.addProofs(result.change, to: modelContext, state: .valid, increaseDerivationCounter: false)
             event.proofs = try mint.addProofs(result.send, to: modelContext, state: .pending, increaseDerivationCounter: false)

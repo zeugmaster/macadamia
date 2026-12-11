@@ -105,15 +105,15 @@ struct BOLT11MeltQuoteSource: View {
         quoteEntries.values.compactMap { entry -> Int? in
             if case .quote(let q, _) = entry { return q.feeReserve }
             return nil
-        }.reduce(0, +)
+        }.saturatingSum { $0 }
     }
 
     private var totalSelectedMintBalance: Int {
-        selected.reduce(0, { $0 + $1.balance(for: .sat) })
+        selected.saturatingSum { $0.balance(for: .sat) }
     }
 
     private var insufficientBalance: Bool {
-        totalSelectedMintBalance < (invoiceAmount ?? 0) + totalFee
+        totalSelectedMintBalance < (invoiceAmount ?? 0).saturatingAdd(totalFee)
     }
 
     /// The mints the user is paying from — either the explicit selection or
@@ -432,12 +432,11 @@ struct BOLT11MeltQuoteSource: View {
     }
 
     private func msatAllocations(for total: Int, mints: [Mint]) -> [Mint: Int] {
-        let totalBalance = mints.reduce(0) { $0 + $1.balance(for: .sat) }
-        guard totalBalance > 0, total > 0 else {
+        let totalBalance = mints.saturatingSum { $0.balance(for: .sat) }
+        guard totalBalance > 0, total > 0,
+              case (let totalMsat, false) = total.multipliedReportingOverflow(by: 1_000) else {
             return Dictionary(uniqueKeysWithValues: mints.map { ($0, 0) })
         }
-
-        let totalMsat = total * 1_000
 
         // Per-mint share is balance-weighted, but cashu proofs are whole
         // sats, so each share has to be a multiple of 1000 msat. Floor
@@ -452,7 +451,8 @@ struct BOLT11MeltQuoteSource: View {
         var remainders: [(mint: Mint, remainder: Int)] = []
 
         for mint in mints {
-            let exactMsat = mint.balance(for: .sat) * totalMsat / totalBalance
+            // balance × totalMsat exceeds Int for large wallets; the quotient never exceeds totalMsat.
+            let exactMsat = totalBalance.dividingFullWidth(mint.balance(for: .sat).multipliedFullWidth(by: totalMsat)).quotient
             let floored = (exactMsat / 1000) * 1000
             allocations[mint] = floored
             remainders.append((mint, exactMsat - floored))

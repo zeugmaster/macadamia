@@ -105,7 +105,7 @@ struct EventList: View {
                     ForEach(eventGroups) { group in
                         FullRow(eventGroup: group)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            if group.events.allSatisfy({ $0.sendContextData == nil }) {
+                            if Self.canDelete(group) {
                                 Button {
                                     deleteEvents(of: group)
                                 } label: {
@@ -283,9 +283,14 @@ struct EventList: View {
         }
     }
     
+    /// Pending sends contain secrets required to recover a lost mint response; a pending transfer is
+    /// still being polled and updated, and deleting it under the poll crashes SwiftData.
+    private static func canDelete(_ group: EventGroup) -> Bool {
+        group.events.allSatisfy { $0.sendContextData == nil && $0.kind != .pendingTransfer }
+    }
+
     private func deleteEvents(of group: EventGroup) {
-        // Pending sends contain secrets required to recover a lost mint response.
-        guard group.events.allSatisfy({ $0.sendContextData == nil }) else { return }
+        guard Self.canDelete(group) else { return }
         withTransaction(Transaction(animation: .default)) {
             group.events.forEach { modelContext.delete($0) }
             try? modelContext.save()

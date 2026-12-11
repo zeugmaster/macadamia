@@ -20,6 +20,8 @@ class DatabaseManager {
     static let shared = DatabaseManager()
     
     private(set) var container: ModelContainer
+    /// Set when the store on disk could not be opened; the app then shows an error instead of the wallet.
+    private(set) var loadError: Error?
     
     // App group identifier - update this with your actual app group ID
     private static let appGroupID = "group.com.cypherbase.macadamia"
@@ -70,7 +72,10 @@ class DatabaseManager {
             container = try ModelContainer(for: schema, configurations: [modelConfiguration])
             databaseLogger.info("DatabaseManager initialized successfully")
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            // Crashing here would repeat on every launch. Leave the store on disk untouched instead.
+            databaseLogger.critical("Could not create ModelContainer: \(error)")
+            loadError = error
+            container = try! ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         }
     }
     
@@ -210,7 +215,7 @@ enum AppSchemaV1: VersionedSchema {
         func balance(of unit: Unit = .sat, state: Proof.State = .valid) -> Int {
             var sum = 0
             for mint in self.mints.filter({ $0.hidden == false }) {
-                sum += mint.proofs?.filter({ $0.currencyUnit == unit && $0.state == state }).sum ?? 0
+                sum = sum.saturatingAdd(mint.proofs?.filter({ $0.currencyUnit == unit && $0.state == state }).sum ?? 0)
             }
             return sum
         }
@@ -943,7 +948,8 @@ enum AppSchemaV1: VersionedSchema {
                 let inputFee = keyset.inputFeePPK
                 var internalProofs = [Proof]()
                 for p in proofs {
-                    if !mintProofs.contains(where: { $0.matches(p) }) { // inefficient duplicate check
+                    // Token proofs are unverified here; a non-positive amount can never be valid.
+                    if p.amount > 0, !mintProofs.contains(where: { $0.matches(p) }) { // inefficient duplicate check
                         internalProofs.append(Proof(p, unit: Unit(code: keyset.unit),
                                                     inputFeePPK: inputFee,
                                                     state: .valid,
@@ -979,13 +985,14 @@ extension Array where Element == Mint {
     func keysetCollisions(with mint: MintRepresenting) -> [Mint]? {
         
         let mintIDs = Set(mint.keysets.map(\.keysetID))
-        let mintNumerical = Set(try! mintIDs.map({ try CashuSwift.numericalRepresentation(of: $0) }))
+        // Keyset ids come from mints; one that has no numerical form can only collide by id.
+        let mintNumerical = Set(mintIDs.compactMap({ try? CashuSwift.numericalRepresentation(of: $0) }))
         
         var collidingMints: [Mint] = []
         
         for existingMint in self {
             let existingIDs = Set(existingMint.keysets.map(\.keysetID))
-            let existingNumerical = Set(try! existingIDs.map({ try CashuSwift.numericalRepresentation(of: $0) }))
+            let existingNumerical = Set(existingIDs.compactMap({ try? CashuSwift.numericalRepresentation(of: $0) }))
             
             // Check for direct ID collision or numerical representation collision
             if !existingIDs.isDisjoint(with: mintIDs) || !existingNumerical.isDisjoint(with: mintNumerical) {
@@ -1001,16 +1008,43 @@ extension Array where Element == Mint {
     }
 }
 
+/// Amounts, fees and rates come from tokens and mints. Arithmetic on them saturates instead of
+/// trapping; a clamped value then fails a balance check or the mint's own validation.
+extension Int {
+    func saturatingAdd(_ other: Int) -> Int {
+        let (result, overflow) = addingReportingOverflow(other)
+        return overflow ? (other > 0 ? .max : .min) : result
+    }
+
+    func saturatingSubtract(_ other: Int) -> Int {
+        let (result, overflow) = subtractingReportingOverflow(other)
+        return overflow ? (other < 0 ? .max : .min) : result
+    }
+
+    func saturatingMultiply(_ other: Int) -> Int {
+        let (result, overflow) = multipliedReportingOverflow(by: other)
+        return overflow ? ((self < 0) == (other < 0) ? .max : .min) : result
+    }
+
+    /// `Int(value)` traps on NaN, infinity and out-of-range doubles.
+    init(saturating value: Double) {
+        if value.isNaN { self = 0 }
+        else if value >= Double(Int.max) { self = .max }
+        else if value <= Double(Int.min) { self = .min }
+        else { self = Int(value) }
+    }
+}
+
+extension Sequence {
+    func saturatingSum(_ value: (Element) -> Int) -> Int {
+        reduce(0) { $0.saturatingAdd(value($1)) }
+    }
+}
+
 // TODO: MOVE TO LIBRARY
 extension CashuSwift.Token {
     func sum() -> Int {
-        var amount = 0
-        for prooflist in self.proofsByMint.values {
-            for p in prooflist {
-                amount += p.amount
-            }
-        }
-        return amount
+        proofsByMint.values.joined().saturatingSum(\.amount)
     }
 }
 
@@ -1045,7 +1079,7 @@ extension Array where Element == Proof {
     /// NUT-02 input fee for spending these proofs: ceil(Σ ppk / 1000), the same
     /// formula as `Mint.select` and `CashuSwift.calculateFee`.
     var inputFee: Int {
-        (self.reduce(0) { $0 + $1.inputFeePPK } + 999) / 1000
+        saturatingSum(\.inputFeePPK).saturatingAdd(999) / 1000
     }
 }
 

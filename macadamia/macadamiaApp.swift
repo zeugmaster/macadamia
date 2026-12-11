@@ -20,25 +20,29 @@ struct macadamiaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(appState)
-                .environmentObject(nostrService)
-                .markdownImageProvider(WalletMarkdownImages())
-                .markdownInlineImageProvider(WalletMarkdownImages())
-                .onChange(of: scenePhase, initial: true) { _, phase in
-                    if phase == .background {
-                        TorRuntime.shared.suspend()
-                        wasInBackground = true
+            if let error = DatabaseManager.shared.loadError {
+                DatabaseErrorView(error: error)
+            } else {
+                ContentView()
+                    .environmentObject(appState)
+                    .environmentObject(nostrService)
+                    .markdownImageProvider(WalletMarkdownImages())
+                    .markdownInlineImageProvider(WalletMarkdownImages())
+                    .onChange(of: scenePhase, initial: true) { _, phase in
+                        if phase == .background {
+                            TorRuntime.shared.suspend()
+                            wasInBackground = true
+                        }
+                        if phase == .active {
+                            TorRuntime.shared.resume()
+                            // iOS may have dropped the sockets while suspended. Brief trips through
+                            // .inactive (Control Center, notifications) leave them intact.
+                            if wasInBackground, nostrService.hasRelayPool { nostrService.reconnect() }
+                            wasInBackground = false
+                            nostrService.processInbox()
+                        }
                     }
-                    if phase == .active {
-                        TorRuntime.shared.resume()
-                        // iOS may have dropped the sockets while suspended. Brief trips through
-                        // .inactive (Control Center, notifications) leave them intact.
-                        if wasInBackground, nostrService.hasRelayPool { nostrService.reconnect() }
-                        wasInBackground = false
-                        nostrService.processInbox()
-                    }
-                }
+            }
         }
         .modelContainer(DatabaseManager.shared.container)
     }

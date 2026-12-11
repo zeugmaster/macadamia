@@ -1,7 +1,9 @@
 import Combine
 import Foundation
+import ImageIO
 import Network
 import os
+import UIKit
 
 /// The wallet owns routing and session lifetime; packages receive ordinary URLSessions.
 @MainActor
@@ -242,5 +244,18 @@ private final class SessionPolicy: NSObject, URLSessionTaskDelegate {
 
     private func defaultPort(_ url: URL) -> Int {
         ["https", "wss"].contains(url.scheme?.lowercased() ?? "") ? 443 : 80
+    }
+}
+
+extension UIImage {
+    /// Remote images (mint icons, markdown) are decoded at most `maxPixelSize` wide, so a
+    /// decompression bomb cannot exhaust memory.
+    convenience init?(downsampling data: Data, maxPixelSize: Int = 2048) {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                       kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: maxPixelSize] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let pixels = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        self.init(cgImage: pixels)
     }
 }
