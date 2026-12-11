@@ -1,5 +1,6 @@
 import XCTest
 import Network
+import NostrSDK
 @testable import macadamia
 
 @MainActor
@@ -60,6 +61,51 @@ final class NetworkRoutingTests: XCTestCase {
         network.setTorOnly(false)
         let onion = try await network.session(for: onionURL)
         XCTAssertTrue(onion === torAfterSuspend, "turning Tor only off leaves Tor requests running")
+    }
+
+    /// Relays and mint calls keep their session across mode changes; a task on an invalidated session raises.
+    func testRetiredSessionsRefuseNewTasksWithoutRaisingOrConnecting() async throws {
+        let connected = expectation(description: "No connection from a retired session")
+        connected.isInverted = true
+        connected.assertForOverFulfill = false
+        let trap = try NWListener(using: .tcp, on: .any)
+        let ready = expectation(description: "Listener ready")
+        trap.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        trap.newConnectionHandler = { connection in connected.fulfill(); connection.cancel() }
+        trap.start(queue: .global())
+        defer { trap.cancel() }
+        await fulfillment(of: [ready], timeout: 3)
+        let port = try XCTUnwrap(trap.port)
+        let network = controller()
+        network.torEndpoint = { .hostPort(host: "127.0.0.1", port: port) }
+        defer { network.invalidateSessions() }
+        let local = URL(string: "http://127.0.0.1:\(port.rawValue)")!
+        let direct = try await network.session(for: local)
+        let tor = try await network.session(for: onionURL)
+        network.setTorOnly(true)
+        network.invalidateTorSession()
+        for session in [direct, tor] {
+            let socket = session.webSocketTask(with: URL(string: "ws://127.0.0.1:\(port.rawValue)")!)
+            socket.resume()
+            do { _ = try await socket.receive(); XCTFail("A retired session must not open sockets") } catch { }
+            do { _ = try await session.data(for: URLRequest(url: local, timeoutInterval: 3)); XCTFail("A retired session must not load") }
+            catch { XCTAssertEqual((error as? URLError)?.code, .cancelled) }
+        }
+        await fulfillment(of: [connected], timeout: 1)
+    }
+
+    /// The 0.13.0 (1) crash: turning on Tor only reconnects relays, and disconnecting makes a task on the old session.
+    func testRelayDisconnectAfterTorOnlyDoesNotRaise() async throws {
+        let network = controller()
+        defer { network.invalidateSessions() }
+        let url = URL(string: "wss://relay.invalid")!
+        let relay = try Relay(url: url, session: try await network.session(for: url))
+        relay.connect()
+        network.setTorOnly(true)
+        // NostrService disconnects one main-actor hop later; meanwhile the session finishes invalidating
+        // while the relay, whose state arrives on the main queue, still reports connecting.
+        usleep(300_000)
+        relay.disconnect()
     }
 
     func testBareOnionInputUsesTorWithoutChangingExplicitMintIdentity() throws {
