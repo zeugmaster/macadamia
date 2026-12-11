@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Network
+import os
 
 /// The wallet owns routing and session lifetime; packages receive ordinary URLSessions.
 @MainActor
@@ -61,8 +62,8 @@ final class NetworkController: ObservableObject {
     }
 
     deinit {
-        directSession?.invalidateAndCancel()
-        torSession?.invalidateAndCancel()
+        Self.retire(directSession)
+        Self.retire(torSession)
     }
 
     nonisolated static func isOnion(_ url: URL) -> Bool {
@@ -135,7 +136,7 @@ final class NetworkController: ObservableObject {
         generation += 1
         // Direct traffic stops the moment Tor only is on; requests already on Tor may finish either way.
         if enabled {
-            directSession?.invalidateAndCancel()
+            Self.retire(directSession)
             directSession = nil
         }
         NotificationCenter.default.post(name: Self.policyChanged, object: self)
@@ -144,14 +145,25 @@ final class NetworkController: ObservableObject {
     /// Tor requests cannot outlive the circuits; direct requests keep running in the background.
     func invalidateTorSession() {
         generation += 1
-        torSession?.invalidateAndCancel()
+        Self.retire(torSession)
         torSession = nil
     }
 
     func invalidateSessions() {
         invalidateTorSession()
-        directSession?.invalidateAndCancel()
+        Self.retire(directSession)
         directSession = nil
+    }
+
+    /// Relays and multi-request mint calls keep the session they were given, and creating a task on an
+    /// invalidated session raises an exception Swift cannot catch. So sessions are never invalidated:
+    /// a retired one cancels its running tasks and every task created on it later.
+    /// shortcut: retired sessions are never freed (~35 KB each, one per Tor only switch or backgrounding
+    /// with Tor in use); free them once packages ask for a session per request.
+    nonisolated private static func retire(_ session: URLSession?) {
+        guard let session else { return }
+        (session.delegate as? SessionPolicy)?.retire()
+        session.getAllTasks { $0.forEach { $0.cancel() } }
     }
 
     func session(for url: URL) async throws -> URLSession {
@@ -198,12 +210,22 @@ final class NetworkController: ObservableObject {
             proxy.allowFailover = false
             configuration.proxyConfigurations = [proxy]
         }
-        return URLSession(configuration: configuration, delegate: RedirectPolicy(), delegateQueue: nil)
+        return URLSession(configuration: configuration, delegate: SessionPolicy(), delegateQueue: nil)
     }
 }
 
-/// Never forward proofs, credentials or a direct request to another origin on redirect.
-private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
+/// Never forward proofs, credentials or a direct request to another origin on redirect,
+/// and never start a task on a retired session.
+private final class SessionPolicy: NSObject, URLSessionTaskDelegate {
+    private let retired = OSAllocatedUnfairLock(initialState: false)
+
+    func retire() { retired.withLock { $0 = true } }
+
+    // Runs synchronously inside task creation, so the task is cancelled before anyone can resume it.
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        if retired.withLock({ $0 }) { task.cancel() }
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping (URLRequest?) -> Void) {
