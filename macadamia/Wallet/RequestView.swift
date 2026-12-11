@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import CashuSwift
+import NostrSDK
 
 struct RequestView: View {
     @Environment(\.modelContext) private var modelContext
@@ -25,9 +26,18 @@ struct RequestView: View {
     @State private var selectedMints = Set<Mint>()
     @State private var showMintSelector = false
     @State private var useNIP17Transport = true
+    /// Present the request by tap instead: the ecash comes straight back over
+    /// NFC, so the request carries no transport.
+    @State private var useNFC = false
     @State private var useP2PK = false
     @State private var description = ""
     @State private var copied = false
+    
+    @StateObject private var nfcSession = NFCRequestCardSession()
+    /// nil until the asynchronous NFC eligibility check has completed
+    @State private var nfcAvailable: Bool?
+    /// A token the payer wrote back over NFC; drives navigation to the redeem screen
+    @State private var receivedTokenString: String?
     
     @Query private var allProofs:[Proof]
     @State private var showAlert: Bool = false
@@ -44,16 +54,6 @@ struct RequestView: View {
     
     private var activeWallet: Wallet? {
         wallets.first
-    }
-    
-    private var doneButtonDisabled: Bool {
-        
-        // Disable if NIP-17 is selected but no Nostr key is available
-        if useNIP17Transport && !NostrKeychain.hasNsec() {
-            return true
-        }
-        
-        return false
     }
     
     var body: some View {
@@ -90,6 +90,10 @@ struct RequestView: View {
                 } footer: {
                     Text(paymentRequest.paymentId ?? "No ID")
                 }
+                
+                if useNFC {
+                    nfcSection
+                }
             } else {
                 mintSelectorSection
                 
@@ -97,21 +101,48 @@ struct RequestView: View {
                     Button {
                         withAnimation {
                             useNIP17Transport.toggle()
+                            if useNIP17Transport { useNFC = false }
                         }
                     } label: {
                         HStack {
                             Image(systemName: useNIP17Transport ? "checkmark.circle.fill" : "circle")
                             VStack(alignment: .leading) {
                                 Text("Nostr DM")
-                                Text((try? NostrKeychain.getNprofile(relays: nil)) ?? "Unable to get key")
+                                Text("A one-time key is generated for this request")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                             .lineLimit(1)
                         }
                     }
+                    
+                    // Always shown; only selectable once card emulation is known
+                    // to be available on this device and in this region.
+                    Button {
+                        withAnimation {
+                            useNFC.toggle()
+                            if useNFC { useNIP17Transport = false }
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: useNFC ? "checkmark.circle.fill" : "circle")
+                            VStack(alignment: .leading) {
+                                Text(verbatim: "NFC")
+                                Text(nfcAvailable == false
+                                     ? String(localized: "Receiving via NFC is not available on this device or in your region.")
+                                     : String(localized: "Hold the payer's device to this iPhone. Ecash received over NFC is redeemed automatically."))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .disabled(nfcAvailable != true)
                 } header: {
                     Text("Receive via")
+                } footer: {
+                    if useNIP17Transport {
+                        Text("Payments to this request can be received via Nostr for 90 days.")
+                    }
                 }
                 
                 if let publicKeyString = activeWallet?.publicKeyString {
@@ -150,13 +181,68 @@ struct RequestView: View {
                     }) {
                         Text("Done")
                     }
-                    .disabled(doneButtonDisabled)
                     .opacity(paymentRequest == nil ? 1 : 0)
                 }
             }
         }
         .navigationTitle("Payment Request")
+        .task {
+            nfcAvailable = await NFCRequestCardSession.isAvailable
+        }
+        .onChange(of: nfcSession.status) { _, status in
+            switch status {
+            case .tokenReceived(let tokenString):
+                receivedTokenString = tokenString
+            case .failed(let message):
+                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ NFC Error"),
+                                                description: message))
+            case .idle, .presenting:
+                break
+            }
+        }
+        .navigationDestination(item: $receivedTokenString) { tokenString in
+            // Same screen as a scanned or pasted token, but redeeming starts on its own
+            RedeemView(tokenString: tokenString, autoRedeem: true)
+        }
+        .onDisappear {
+            nfcSession.stop()
+        }
         .alertView(isPresented: $showAlert, currentAlert: currentAlert)
+    }
+    
+    /// Shown when NFC was chosen as the way to receive: presenting starts on
+    /// its own, this button restarts it after the emulation window ends.
+    private var nfcSection: some View {
+        Section {
+            Button {
+                presentViaNFC()
+            } label: {
+                HStack {
+                    Text("Receive via NFC")
+                    Spacer()
+                    if nfcSession.isPresenting {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "wave.3.right")
+                    }
+                }
+            }
+            .disabled(nfcAvailable != true || nfcSession.isPresenting)
+        } footer: {
+            Text("Hold the payer's device to this iPhone. Ecash received over NFC is redeemed automatically.")
+        }
+    }
+    
+    private func presentViaNFC() {
+        guard let paymentRequest else { return }
+        do {
+            // NUT-18 (creqA) is what Numo-spec payers and macadamia's Contactless
+            // view expect to read from the tag; the QR code uses the compact NUT-26 form.
+            let payload = try paymentRequest.serialize()
+            nfcSession.start(payload: payload)
+        } catch {
+            displayAlert(alert: AlertDetail(with: error))
+        }
     }
     
     private var mintSelectorSection: some View {
@@ -221,30 +307,66 @@ struct RequestView: View {
     }
     
     private func generatePaymentRequest() {
-        
+
         // Convert selected mints to URL strings
-        let mintURLs: [String]? = selectedMints.isEmpty ? nil : selectedMints.map { $0.url.absoluteString }
-        
+        let mintURLs: [String]? = selectedMints.isEmpty ? nil : selectedMints.map { $0.publicURL.absoluteString }
+
+        let paymentId = createPaymentRequestIdentifier()
+
         // Create transports array if NIP-17 is enabled
         var transports: [CashuSwift.Transport]? = nil
         if useNIP17Transport {
-            do {
-                // Use nprofile format with relay hints so sender knows where to publish
-                let relayStrings = defaultRelayURLs.map { $0.absoluteString }
-                let nprofile = try NostrKeychain.getNprofile(relays: relayStrings)
-                let nostrTransport = CashuSwift.Transport(type: CashuSwift.Transport.TransportType.nostr, target: nprofile)
-                transports = [nostrTransport]
-            } catch {
+            guard let activeWallet else {
                 displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Nostr Key Error"),
-                                                description: String(localized: "Failed to get your Nostr public key: \(error.localizedDescription)")))
+                                                description: String(localized: "No active wallet to create a receive key for.")))
                 return
             }
+
+            // A fresh random keypair for every request: requests stay unlinkable to each
+            // other, and the key lives in the database, sharing the wallet's lifecycle
+            guard let keypair = Keypair() else {
+                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Nostr Key Error"),
+                                                description: String(localized: "Failed to generate a Nostr key for this request.")))
+                return
+            }
+
+            // Use nprofile format with relay hints so the sender knows where to publish.
+            // These must be the saved relays this wallet actually listens on.
+            let relayStrings = nostrService.relayURLs.map { $0.absoluteString }
+
+            let nprofile: String
+            do {
+                nprofile = try NostrKeyMaterial.nprofile(publicKeyHex: keypair.publicKey.hex,
+                                                         relays: relayStrings)
+            } catch {
+                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Nostr Key Error"),
+                                                description: String(localized: "Failed to encode the Nostr key for this request: \(error.localizedDescription)")))
+                return
+            }
+
+            let keyRow = NostrKeypair(privateKeyHex: keypair.privateKey.hex,
+                                      publicKeyHex: keypair.publicKey.hex,
+                                      paymentId: paymentId,
+                                      wallet: activeWallet)
+            modelContext.insert(keyRow)
+            do {
+                try modelContext.save()
+            } catch {
+                // Never show a QR code nobody will be listening for
+                modelContext.delete(keyRow)
+                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Nostr Key Error"),
+                                                description: String(localized: "Failed to store the Nostr key for this request: \(error.localizedDescription)")))
+                return
+            }
+
+            let nostrTransport = CashuSwift.Transport(type: CashuSwift.Transport.TransportType.nostr, target: nprofile)
+            transports = [nostrTransport]
         }
-        
+
         // Extract complex expressions to help type inference
         let requestAmount: Int? = amount > 0 ? amount : nil
         let requestDescription: String? = description.isEmpty ? nil : description
-        
+
         // Create NUT-10 locking condition if P2PK is enabled and we have a public key
         let lockingCondition: CashuSwift.NUT10Option?
         if useP2PK, let publicKeyString = activeWallet?.publicKeyString {
@@ -254,8 +376,8 @@ struct RequestView: View {
         } else {
             lockingCondition = nil
         }
-        
-        let request = CashuSwift.PaymentRequest(paymentId: createPaymentRequestIdentifier(),
+
+        let request = CashuSwift.PaymentRequest(paymentId: paymentId,
                                                 amount: requestAmount,
                                                 unit: Unit.sat.currencyCode,
                                                 singleUse: false,
@@ -263,11 +385,19 @@ struct RequestView: View {
                                                 description: requestDescription,
                                                 transports: transports,
                                                 lockingCondition: lockingCondition)
-        
+
         withAnimation {
             paymentRequest = request
         }
+
+        if useNIP17Transport {
+            // Start or extend the relay subscription to include the new key
+            nostrService.refreshSubscriptions()
+        }
         
+        if useNFC {
+            presentViaNFC()
+        }
     }
 
     func createPaymentRequestIdentifier() -> String {
@@ -284,6 +414,9 @@ struct RequestView: View {
     }
 }
 
-//#Preview {
-//    RequestView()
-//}
+#if DEBUG
+#Preview {
+    RequestView()
+        .previewEnvironment()
+}
+#endif

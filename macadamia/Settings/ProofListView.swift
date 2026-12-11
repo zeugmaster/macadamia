@@ -4,22 +4,27 @@ import Flow
 import CashuSwift
 
 struct MintListView: View {
-    
-    @Environment(\.modelContext) private var modelContext
-    @Query private var mints: [Mint]
-    
-    var mintOfActiveWallet: [Mint] {
-        mints.filter { $0.wallet?.active == true }
-             .sorted { ($0.userIndex ?? Int.max) < ($1.userIndex ?? Int.max) }
+
+    let wallet: Wallet
+
+    private var sortedMints: [Mint] {
+        wallet.mints.sorted { ($0.userIndex ?? Int.max) < ($1.userIndex ?? Int.max) }
     }
-    
+
     var body: some View {
         List {
-            ForEach(mintOfActiveWallet) { m in
+            ForEach(sortedMints) { m in
                 NavigationLink(destination: ProofListView(mintID: m.mintID),
                                label: {
                     VStack(alignment: .leading) {
-                        Text(m.displayName)
+                        HStack {
+                            Text(m.displayName)
+                            if m.hidden {
+                                Text("hidden")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                         Text(m.url.absoluteString)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -27,11 +32,9 @@ struct MintListView: View {
                 })
             }
         }
+        .navigationTitle("Proof Database")
+        .navigationBarTitleDisplayMode(.inline)
     }
-}
-
-#Preview {
-    MintListView()
 }
 
 struct ProofListView: View {
@@ -95,7 +98,7 @@ struct ProofListView: View {
                 Section {
                     Button {
                         Task {
-                            let result = try await CashuSwift.check(mintProofs.sendable(), url: mint.url)
+                            let result = try await CashuSwift.check(mintProofs.sendable(), url: mint.url, session: try await NetworkController.shared.session(for: mint.url))
                             await MainActor.run {
                                 var dict = [String : CashuSwift.Proof.ProofState]()
                                 for (i, p) in mintProofs.enumerated() {
@@ -112,7 +115,9 @@ struct ProofListView: View {
                         guard let remoteStates, remoteStates.values.count == sortedProofs.count else {
                             return
                         }
-                        for p in mintProofs {
+                        let reserved = Set((mint.events ?? []).filter { $0.sendContextData != nil }
+                            .flatMap { $0.proofs ?? [] }.map(\.proofID))
+                        for p in mintProofs where !reserved.contains(p.proofID) {
                             if let state = remoteStates[p.C] { p.state = Proof.State(state: state) }
                         }
                     } label: {
@@ -247,12 +252,13 @@ struct ProofListView: View {
         
         Task {
             do {
-                let response = try await CashuSwift.restore(from: sendableMint, with: seed)
+                let response = try await CashuSwift.restore(from: sendableMint, with: seed, session: try await NetworkController.shared.session(for: sendableMint.url))
                 
                 await MainActor.run {
                     for result in response.result {
                         print("new derivation counter \(result.derivationCounter) for keyset \(result.keysetID)")
-                        mint.setDerivationCounterForKeysetWithID(result.keysetID, to: result.derivationCounter)
+                        let reservedCounter = mint.keysets.first { $0.keysetID == result.keysetID }?.derivationCounter ?? 0
+                        mint.setDerivationCounterForKeysetWithID(result.keysetID, to: max(reservedCounter, result.derivationCounter))
                     }
                     loadingCounters = false
                     keysetLabelID = UUID() // force redraw

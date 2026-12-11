@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 import NostrSDK
 import Combine
 import OSLog
@@ -24,29 +25,6 @@ enum NostrServiceError: Error {
     case decryptionFailed
 }
 
-// MARK: - Received Message Model
-
-struct ReceivedEcashMessage: Identifiable, Equatable {
-    let id: String // event id
-    let payload: CashuSwift.PaymentRequestPayload
-    let sender: String // sender's pubkey (hex)
-    let receivedAt: Date
-    let isRedeemed: Bool
-    
-    init(id: String, payload: CashuSwift.PaymentRequestPayload, sender: String, receivedAt: Date = Date(), isRedeemed: Bool = false) {
-        self.id = id
-        self.payload = payload
-        self.sender = sender
-        self.receivedAt = receivedAt
-        self.isRedeemed = isRedeemed
-    }
-    
-    static func == (lhs: ReceivedEcashMessage, rhs: ReceivedEcashMessage) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
-
 class NostrService: ObservableObject, EventCreating, MetadataCoding {
     
     enum ConnectionState {
@@ -56,8 +34,9 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     // MARK: - Reactive Properties (In-Memory)
     
     @Published var connectionStates = [URL: Relay.State]()
-    @Published var receivedEcashMessages: [ReceivedEcashMessage] = []
     @Published var isListeningForMessages = false
+    /// Set the first time a stored payment fails to redeem, for the wallet screen to present.
+    @Published var inboxAlert: AlertDetail?
     @Published private(set) var relayURLs: [URL] = []
     
     var aggregateConnectionState: ConnectionState {
@@ -73,9 +52,17 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     }
     
     private var relayPool: RelayPool?
+    private var connectionTasks = [URL: Task<Void, Never>]()
+    private var retryDelays = [URL: TimeInterval]()
+    private var policyObserver: AnyCancellable?
     private var messageSubscriptionId: String?
-    private var cancellables = Set<AnyCancellable>()
     private var relayCancellables = [URL: AnyCancellable]()
+    private var eventsCancellable: AnyCancellable?
+    private var isProcessingInbox = false
+    private var inboxNeedsAnotherPass = false
+
+    /// Whether a relay pool currently exists (regardless of per-relay connection state).
+    var hasRelayPool: Bool { relayPool != nil }
     
     @AppStorage("savedURLs") private var savedURLsData: Data = {
         return try! JSONEncoder().encode(defaultRelayURLs)
@@ -91,58 +78,95 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         }
     }
     
+    @MainActor
     init() {
+        policyObserver = NotificationCenter.default.publisher(for: NetworkController.policyChanged)
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    if self?.relayPool != nil { self?.reconnect() }
+                }
+            }
         // Initialize relayURLs from persisted data
         relayURLs = savedURLs
     }
     
+    /// Starts the relay pool, or, if it exists, immediately replaces every relay that is
+    /// not connected or connecting. Call before anything that needs Nostr.
+    @MainActor
     func connect() {
-        nostrLogger.info("🔌 connect() called for nostr service")
-        
-        guard relayPool == nil else {
-            nostrLogger.info("RelayPool already exists, skipping creation")
+        if relayPool == nil {
+            relayPool = RelayPool()
+            relayURLs = savedURLs
+            savedURLs.forEach { startRelay($0) }
             return
         }
-        
-        let urlsToConnect = savedURLs
-        relayURLs = urlsToConnect
-        
-        relayPool = try? RelayPool(relayURLs: Set(urlsToConnect))
-        nostrLogger.info("Created RelayPool with \(urlsToConnect.count) relay URLs")
-        
-        // Subscribe to relay states
-        subscribeToRelayStates()
-        
-        nostrLogger.info("Calling relayPool.connect()")
-        relayPool?.connect()
-    }
-    
-    /// Subscribes to state changes for all relays in the pool
-    private func subscribeToRelayStates() {
-        relayPool?.relays.forEach { relay in
-            subscribeToRelayState(relay)
+        for url in savedURLs {
+            switch connectionStates[url] {
+            case .connected, .connecting: continue
+            default: startRelay(url)
+            }
         }
     }
-    
+
+    /// Builds a fresh `Relay` for `url`, replacing any old one. A relay whose socket failed
+    /// (e.g. killed while the app was suspended) never recovers, so it is always rebuilt.
+    @MainActor
+    private func startRelay(_ url: URL, after delay: TimeInterval = 0) {
+        guard let pool = relayPool else { return }
+        connectionTasks[url]?.cancel()
+        relayCancellables[url] = nil
+        pool.removeRelay(withURL: url)
+        connectionTasks[url] = Task { @MainActor [weak self, weak pool] in
+            do {
+                if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+                self?.connectionStates[url] = .connecting
+                let session = try await NetworkController.shared.session(for: url)
+                try Task.checkCancellation()
+                guard let self, let pool, relayPool === pool else { return }
+                let relay = try Relay(url: url, session: session)
+                subscribeToRelayState(relay)
+                pool.add(relay: relay)
+            } catch {
+                guard !Task.isCancelled, let self else { return }
+                connectionStates[url] = .error(error)
+                scheduleRetry(url)
+            }
+        }
+    }
+
+    /// Retries a dropped relay after 2 s, doubling up to 60 s. Reset once it connects.
+    @MainActor
+    private func scheduleRetry(_ url: URL) {
+        let delay = min(retryDelays[url, default: 1] * 2, 60)
+        retryDelays[url] = delay
+        nostrLogger.info("Relay \(url) dropped, retrying in \(delay)s")
+        startRelay(url, after: delay)
+    }
+
     /// Subscribes to state changes for a single relay
+    @MainActor
     private func subscribeToRelayState(_ relay: Relay) {
         nostrLogger.info("Setting up state observer for relay: \(relay.url)")
-        
-        let cancellable = relay.$state
+
+        relayCancellables[relay.url] = relay.$state
+            .dropFirst() // the initial .notConnected before the pool connects it
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] newState in
-                nostrLogger.info("Relay \(relay.url) state changed to: \(String(describing: newState))")
-                self?.connectionStates[relay.url] = newState
-                
-                // Check if we should start listening (when most relays are connected)
-                if newState == .connected,
-                   self?.isListeningForMessages == false,
-                   NostrKeychain.hasNsec() {
-                    self?.checkAndStartListening()
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    nostrLogger.info("Relay \(relay.url) state changed to: \(String(describing: newState))")
+                    self.connectionStates[relay.url] = newState
+                    switch newState {
+                    case .connected:
+                        self.retryDelays[relay.url] = nil
+                        self.checkAndStartListening()
+                    case .notConnected, .error:
+                        self.scheduleRetry(relay.url)
+                    case .connecting:
+                        break
+                    }
                 }
             }
-        
-        relayCancellables[relay.url] = cancellable
-        cancellable.store(in: &cancellables)
     }
     
     // MARK: - Dynamic Relay Management
@@ -193,7 +217,7 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         connectionStates[url]
     }
     
-    /// Checks if enough relays are connected and starts listening
+    /// Starts listening as relays connect, including slower Tor connections.
     private func checkAndStartListening() {
         let connectedCount = connectionStates.filter { $0.value == .connected }.count
         let totalCount = connectionStates.count
@@ -209,8 +233,8 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
             return
         }
         
-        // Start listening when at least half of the relays are connected
-        if connectedCount >= max(1, totalCount / 2) {
+        // An unavailable Tor relay must not hold up a connected public relay.
+        if connectedCount > 0 {
             nostrLogger.info("Enough relays connected, starting message listener")
             Task { @MainActor in
                 await startListeningForEcashMessages()
@@ -218,36 +242,42 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         }
     }
     
-    /// Resubscribes to all connected relays (for when new relays connect after initial subscription)
+    /// Resubscribes to all connected relays (for when new relays connect after the initial
+    /// subscription, or when the set of receive keys changed)
     @MainActor
     private func resubscribeToAllRelays() async {
-        guard let keypair = try? getKeypair(),
-              let relayPool = relayPool,
+        guard let relayPool = relayPool,
               let existingSubscriptionId = messageSubscriptionId else {
             return
         }
-        
+
         // Close existing subscription
         relayPool.closeSubscription(with: existingSubscriptionId)
-        
-        // Create new subscription (will subscribe to all currently connected relays)
-        guard let filter = Filter(kinds: [EventKind.giftWrap.rawValue], tags: ["p": [keypair.publicKey.hex]]) else {
-            nostrLogger.error("Failed to create filter for resubscription")
+
+        // Create new subscription from the current key set
+        guard let filter = currentGiftWrapFilter() else {
+            nostrLogger.info("No active receive keys left, stopping message listener")
+            messageSubscriptionId = nil
+            isListeningForMessages = false
             return
         }
-        
+
         let newSubscriptionId = relayPool.subscribe(with: filter)
         messageSubscriptionId = newSubscriptionId
-        
+
         nostrLogger.info("Resubscribed with new subscription id: \(newSubscriptionId)")
     }
     
     @MainActor func disconnect() {
+        connectionTasks.values.forEach { $0.cancel() }
+        connectionTasks.removeAll()
+        retryDelays.removeAll()
+        // Stop observing first, so the intentional disconnect doesn't schedule retries
+        relayCancellables.removeAll()
         stopListeningForEcashMessages()
         relayPool?.disconnect()
         relayPool = nil
-        cancellables.removeAll()
-        relayCancellables.removeAll()
+        eventsCancellable = nil
         connectionStates.removeAll()
         nostrLogger.info("Disconnected from relays")
     }
@@ -258,18 +288,43 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         disconnect()
         connect()
     }
-    
-    /// Sends a NIP-17 direct message
-    /// - Parameters:
-    ///   - nsec: The sender's private key in nsec (bech32) or hex format
-    ///   - receiverNpub: The receiver's public key in npub or nprofile (bech32) format
-    ///   - message: The message content to send
-    /// - Throws: NostrServiceError if keypair parsing, recipient parsing, or event creation fails
+
+    /// Idempotent entry point for "the set of receive keys changed": starts, updates,
+    /// or stops the gift-wrap subscription to match the database.
     @MainActor
-    func sendNIP17(from nsec: String, to receiverNpub: String, message: String) async throws {
-        // Parse sender's keypair
-        guard let keypair = parseKeypair(from: nsec) else {
-            nostrLogger.error("Failed to parse sender keypair")
+    func refreshSubscriptions() {
+        let keys = activeReceiveKeys()
+
+        if keys.isEmpty {
+            stopListeningForEcashMessages()
+            return
+        }
+
+        let hadPool = relayPool != nil
+        connect() // starts the pool, or replaces relays whose sockets failed
+        // A new pool subscribes once its relays report .connected
+        guard hadPool else { return }
+
+        if isListeningForMessages {
+            Task { @MainActor in
+                await resubscribeToAllRelays()
+            }
+        } else {
+            checkAndStartListening()
+        }
+    }
+    
+    /// Sends a NIP-17 direct message signed by a throwaway keypair
+    /// - Parameters:
+    ///   - receiverNpub: The receiver's public key in npub, nprofile (bech32) or hex format
+    ///   - message: The message content to send
+    /// - Throws: NostrServiceError if keypair generation, recipient parsing, or event creation fails
+    @MainActor
+    func sendNIP17(to receiverNpub: String, message: String) async throws {
+        // A fresh random sender key per message: the recipient only needs the ecash
+        // payload, and an ephemeral identity avoids linking payments to each other.
+        guard let keypair = Keypair() else {
+            nostrLogger.error("Failed to generate throwaway sender keypair")
             throw NostrServiceError.noKeypairAvailable
         }
         
@@ -341,46 +396,37 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
             nostrLogger.debug("Already listening for ecash messages")
             return
         }
-        
-        guard let keypair = try? getKeypair() else {
-            nostrLogger.error("Cannot start listening: no keypair available")
-            return
-        }
-        
+
         guard let relayPool = relayPool else {
             nostrLogger.error("Cannot start listening: relay pool not initialized")
             return
         }
-        
-        nostrLogger.info("Starting to listen for ecash messages for pubkey: \(keypair.publicKey.hex)")
-        isListeningForMessages = true
-        
-        // Set up event listener FIRST before subscribing
-        relayPool.events
-            .sink { [weak self] relayEvent in
-                guard let self = self else { return }
-                nostrLogger.info("📩 Received relay event, kind: \(relayEvent.event.kind.rawValue)")
-                Task { @MainActor in
-                    await self.handleIncomingEvent(relayEvent.event)
-                }
-            }
-            .store(in: &cancellables)
-        
-        nostrLogger.info("Event listener set up")
-        
-        // NIP-17: Gift wrap events are kind 1059, addressed to recipient's pubkey via p tag
-        guard let filter = Filter(kinds: [EventKind.giftWrap.rawValue], tags: ["p": [keypair.publicKey.hex]]) else {
-            nostrLogger.error("Failed to create filter for gift wrap events")
-            isListeningForMessages = false
+
+        // NIP-17: Gift wrap events are kind 1059, addressed to a receive key via p tag
+        guard let filter = currentGiftWrapFilter() else {
+            nostrLogger.debug("No active receive keys, not starting message listener")
             return
         }
-        
-        nostrLogger.info("Created filter for kind 1059 with p tag for pubkey: \(keypair.publicKey.hex)")
-        
+
+        isListeningForMessages = true
+
+        // Set up the event listener once per pool lifecycle, FIRST before subscribing
+        if eventsCancellable == nil {
+            eventsCancellable = relayPool.events
+                .sink { [weak self] relayEvent in
+                    guard let self = self else { return }
+                    nostrLogger.debug("📩 Received relay event, kind: \(relayEvent.event.kind.rawValue)")
+                    Task { @MainActor in
+                        await self.handleIncomingEvent(relayEvent.event)
+                    }
+                }
+            nostrLogger.info("Event listener set up")
+        }
+
         // Subscribe to the filter
         let subscriptionId = relayPool.subscribe(with: filter)
         messageSubscriptionId = subscriptionId
-        
+
         nostrLogger.info("Subscribed to gift wrap events with subscription id: \(subscriptionId)")
     }
     
@@ -401,52 +447,169 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
     /// Handles an incoming event from a relay
     @MainActor
     private func handleIncomingEvent(_ event: NostrEvent) async {
-        nostrLogger.info("Received event kind: \(event.kind.rawValue), id: \(event.id), type: \(type(of: event))")
-        
-        guard let keypair = try? getKeypair() else {
-            nostrLogger.error("Cannot handle event: no keypair available")
-            return
-        }
-        
+        nostrLogger.debug("Received event kind: \(event.kind.rawValue), id: \(event.id), type: \(type(of: event))")
+
         // Check if this is a gift wrap event (kind 1059)
         guard event.kind == .giftWrap else {
             nostrLogger.debug("Event \(event.id) is not a gift wrap (kind \(event.kind.rawValue))")
             return
         }
-        
+
         // Cast to GiftWrapEvent - NostrSDK should return the correct subtype for kind 1059
         guard let giftWrapEvent = event as? GiftWrapEvent else {
             nostrLogger.error("Failed to cast event to GiftWrapEvent (type: \(type(of: event)))")
             return
         }
-        
-        nostrLogger.info("Successfully cast to GiftWrapEvent")
-        
-        // Try to unseal the rumor inside the gift wrap
-        guard let unwrappedEvent = try? giftWrapEvent.unsealedRumor(using: keypair.privateKey) else {
+
+        let keys = activeReceiveKeys()
+        guard !keys.isEmpty else {
+            nostrLogger.warning("Cannot handle event: no active receive keys")
+            return
+        }
+
+        // Route to the addressed key via the gift wrap's "p" tag, falling back to
+        // trying every active key when the tag doesn't match any of them
+        let referencedPubkeys = Set(giftWrapEvent.referencedPubkeys)
+        var candidates = keys.filter { referencedPubkeys.contains($0.publicKeyHex) }
+        if candidates.isEmpty { candidates = keys }
+
+        var unsealed: (rumor: NostrEvent, key: ReceiveKey)?
+        for key in candidates {
+            if let rumor = try? giftWrapEvent.unsealedRumor(using: key.keypair.privateKey) {
+                unsealed = (rumor, key)
+                break
+            }
+        }
+
+        guard let (unwrappedEvent, matchedKey) = unsealed else {
             nostrLogger.warning("Failed to unwrap gift wrap event \(event.id) - might not be for us or decryption failed")
             return
         }
-        
-        nostrLogger.info("Successfully unwrapped gift wrap event \(event.id), content length: \(unwrappedEvent.content.count)")
-        
-        // Check if the content is a valid PaymentRequestPayload
-        if let payload = decodePaymentRequestPayload(unwrappedEvent.content) {
-            let message = ReceivedEcashMessage(
-                id: unwrappedEvent.id,
-                payload: payload,
-                sender: unwrappedEvent.pubkey
-            )
-            
-            // Check if we already have this message
-            if !receivedEcashMessages.contains(where: { $0.id == message.id }) {
-                receivedEcashMessages.append(message)
-                nostrLogger.info("Added new ecash message from \(message.sender)")
-            } else {
-                nostrLogger.debug("Duplicate ecash message \(message.id), skipping")
-            }
+
+        nostrLogger.debug("Successfully unwrapped gift wrap event \(event.id), content length: \(unwrappedEvent.content.count)")
+
+        let rumorID = unwrappedEvent.id
+        let context = DatabaseManager.shared.container.mainContext
+        let descriptor = FetchDescriptor<NostrMessage>(predicate: #Predicate<NostrMessage> { $0.messageID == rumorID })
+        let existing = try? context.fetch(descriptor).first
+        // Finished rows are skipped, unless they predate the inbox and still need their token stored
+        if let existing, existing.outcome.isTerminal, existing.tokenString != nil {
+            nostrLogger.debug("Message \(rumorID) already processed (\(existing.outcome.rawValue)), skipping")
+            return
+        }
+
+        guard let payload = decodePaymentRequestPayload(unwrappedEvent.content) else {
+            // Never log message content: DMs can carry multi-kilobyte token text
+            nostrLogger.warning("Message \(rumorID) does not contain a valid PaymentRequestPayload (content length: \(unwrappedEvent.content.count))")
+            return
+        }
+        let token = payload.toToken()
+        // V4 cannot encode legacy keyset IDs
+        guard let tokenString = (try? token.serialize(to: .V4)) ?? (try? token.serialize(to: .V3)) else {
+            nostrLogger.error("Could not serialize the token of message \(rumorID)")
+            return
+        }
+
+        if let existing {
+            if existing.tokenString == nil { existing.tokenString = tokenString }
         } else {
-            nostrLogger.warning("Message does not contain valid PaymentRequestPayload. Content: \(unwrappedEvent.content.prefix(200))")
+            let pubkey = matchedKey.publicKeyHex
+            let keyDescriptor = FetchDescriptor<NostrKeypair>(predicate: #Predicate<NostrKeypair> { $0.publicKeyHex == pubkey })
+            context.insert(NostrMessage(messageID: rumorID,
+                                        outcome: .received,
+                                        keypair: try? context.fetch(keyDescriptor).first,
+                                        tokenString: tokenString))
+            nostrLogger.info("Stored new ecash message \(rumorID)")
+        }
+        do {
+            try context.save()
+        } catch {
+            nostrLogger.error("Failed to save nostr message \(rumorID): \(error)")
+        }
+        processInbox()
+    }
+
+    // MARK: - Inbox Processing
+
+    /// Redeems every stored, unfinished message of the active wallet, one at a time. Calls
+    /// made while a pass is running (relay replays, foregrounding) queue one more pass, so a
+    /// message is never attempted twice at once.
+    @MainActor
+    func processInbox() {
+        guard !isProcessingInbox else {
+            inboxNeedsAnotherPass = true
+            return
+        }
+        isProcessingInbox = true
+        Task { @MainActor in
+            repeat {
+                inboxNeedsAnotherPass = false
+                for message in unfinishedMessages() {
+                    await redeem(message)
+                }
+            } while inboxNeedsAnotherPass
+            isProcessingInbox = false
+        }
+    }
+
+    @MainActor
+    private func unfinishedMessages() -> [NostrMessage] {
+        guard let walletID = activeWallet()?.walletID else { return [] }
+        let context = DatabaseManager.shared.container.mainContext
+        let rows = (try? context.fetch(FetchDescriptor<NostrMessage>(sortBy: [SortDescriptor(\.dateReceived)]))) ?? []
+        // outcome is computed, so filtering happens in memory
+        return rows.filter { !$0.outcome.isTerminal && $0.tokenString != nil && $0.keypair?.wallet?.walletID == walletID }
+    }
+
+    @MainActor
+    private func redeem(_ message: NostrMessage) async {
+        guard let wallet = activeWallet(),
+              let token = try? message.tokenString?.deserializeToken() else { return }
+        let firstAttempt = message.outcome == .received
+        let context = DatabaseManager.shared.container.mainContext
+
+        let mintURLString = token.proofsByMint.keys.first ?? ""
+        guard let mint = wallet.mints.first(where: { $0.recognizes(mintURLString) && !$0.hidden }) else {
+            nostrLogger.warning("Received ecash from unknown mint: \(mintURLString)")
+            // No alert: an untrusted mint waits in the inbox, flagged by a badge on Settings
+            record(.unknownMint, for: message)
+            return
+        }
+
+        do {
+            let event = try await AppSchemaV1.receive(token: token, mint: mint, wallet: wallet, modelContext: context)
+            record(.redeemed, for: message, eventID: event.eventID)
+            nostrLogger.info("Redeemed ecash message \(message.messageID)")
+        } catch CashuError.alreadySpent {
+            record(.spent, for: message)
+        } catch {
+            // Retryable: the next pass (new DM, foreground, inbox refresh) tries again
+            record(.failed, for: message)
+            nostrLogger.error("Could not redeem ecash message \(message.messageID): \(error)")
+            if firstAttempt {
+                let detail = AlertDetail(with: error)
+                inboxAlert = AlertDetail(title: String(localized: "Could not redeem a Nostr payment"),
+                                         description: [detail.title, detail.alertDescription].compactMap { $0 }.joined(separator: "\n"))
+            }
+        }
+    }
+
+    @MainActor
+    private func activeWallet() -> Wallet? {
+        let descriptor = FetchDescriptor<Wallet>(predicate: #Predicate<Wallet> { $0.active == true })
+        return try? DatabaseManager.shared.container.mainContext.fetch(descriptor).first
+    }
+
+    @MainActor
+    private func record(_ outcome: NostrMessage.Outcome, for message: NostrMessage, eventID: UUID? = nil) {
+        // The inbox screen may have redeemed or declined it meanwhile; only a redeem overrides that
+        guard outcome == .redeemed || !message.outcome.isTerminal else { return }
+        message.outcome = outcome
+        if let eventID { message.eventID = eventID }
+        do {
+            try DatabaseManager.shared.container.mainContext.save()
+        } catch {
+            nostrLogger.error("Failed to save nostr message outcome: \(error)")
         }
     }
     
@@ -468,24 +631,54 @@ class NostrService: ObservableObject, EventCreating, MetadataCoding {
         }
     }
     
-    // MARK: - Helper Methods
-    
-    /// Gets the user's keypair from the keychain
-    private func getKeypair() throws -> Keypair {
-        let nsec = try NostrKeychain.getNsec()
-        guard let keypair = parseKeypair(from: nsec) else {
-            throw NostrServiceError.noKeypairAvailable
-        }
-        return keypair
+    // MARK: - Receive Keys
+
+    /// A receive key rehydrated from the database, ready for filter construction and unsealing.
+    struct ReceiveKey {
+        let keypair: Keypair
+        let publicKeyHex: String
+        let dateCreated: Date
+        let isLegacy: Bool
     }
-    
-    private func parseKeypair(from keyString: String) -> Keypair? {
-        let normalized = keyString.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        if normalized.lowercased().hasPrefix("nsec") {
-            return Keypair(nsec: normalized)
-        } else {
-            return Keypair(hex: normalized)
+
+    /// Fetches the active wallet's non-archived receive keys from the database.
+    @MainActor
+    func activeReceiveKeys() -> [ReceiveKey] {
+        let context = DatabaseManager.shared.container.mainContext
+
+        let activeWalletID: UUID
+        do {
+            let wallets = try context.fetch(FetchDescriptor<Wallet>(predicate: #Predicate<Wallet> { $0.active == true }))
+            guard let wallet = wallets.first else { return [] }
+            activeWalletID = wallet.walletID
+        } catch {
+            nostrLogger.error("Failed to fetch active wallet: \(error)")
+            return []
         }
+
+        let rows = (try? context.fetch(FetchDescriptor<NostrKeypair>())) ?? []
+
+        // isActive is computed (90-day cutoff), so filtering happens in memory
+        return rows
+            .filter { $0.wallet?.walletID == activeWalletID && $0.isActive }
+            .compactMap { row in
+                guard let keypair = NostrKeyMaterial.parseKeypair(row.privateKeyHex) else {
+                    nostrLogger.warning("Could not parse stored receive key \(row.keypairID)")
+                    return nil
+                }
+                return ReceiveKey(keypair: keypair,
+                                  publicKeyHex: row.publicKeyHex,
+                                  dateCreated: row.dateCreated,
+                                  isLegacy: row.isLegacy)
+            }
+    }
+
+    /// The kind-1059 filter covering all currently active receive keys, or nil if there are none.
+    @MainActor
+    private func currentGiftWrapFilter() -> Filter? {
+        let keys = activeReceiveKeys()
+        return NostrKeyMaterial.giftWrapFilter(activePubkeys: keys.map(\.publicKeyHex),
+                                               earliestCreation: keys.map(\.dateCreated).min(),
+                                               containsLegacy: keys.contains(where: \.isLegacy))
     }
 }

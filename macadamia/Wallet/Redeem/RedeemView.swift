@@ -10,6 +10,9 @@ struct RedeemView<AdditionalControls: View>: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    #if !APP_EXTENSION
+    @Environment(\.dismissToRoot) private var dismissToRoot
+    #endif
     
     @Query(filter: #Predicate<AppSchemaV1.Wallet> { wallet in
         wallet.active == true
@@ -19,6 +22,7 @@ struct RedeemView<AdditionalControls: View>: View {
     }
     
     private let tokenString: String
+    private let autoRedeem: Bool
     private let additionalControls: AdditionalControls?
     private let onSuccess: (() -> Void)?
     
@@ -31,6 +35,7 @@ struct RedeemView<AdditionalControls: View>: View {
     @State private var swapTargetMint: Mint?
     
     @State private var didAddLockedToken = false
+    @State private var didStartAutoRedeem = false
     
     @State private var showAlert: Bool = false
     @State private var currentAlert: AlertDetail?
@@ -44,10 +49,16 @@ struct RedeemView<AdditionalControls: View>: View {
     }
 
     
-    init(tokenString: String, @ViewBuilder
-         additionalControls: () -> AdditionalControls? = { EmptyView() },
+    /// - Parameter autoRedeem: Starts redeeming as soon as the view appears when
+    ///   the token's mint is known and the token is either unlocked or locked to
+    ///   this wallet's key. Unknown mints and foreign locks still wait for the
+    ///   user, so adding a mint or swapping stays an explicit decision.
+    init(tokenString: String,
+         autoRedeem: Bool = false,
+         @ViewBuilder additionalControls: () -> AdditionalControls? = { EmptyView() },
          onSuccess: (() -> Void)? = nil) {
         self.tokenString = tokenString
+        self.autoRedeem = autoRedeem
         self.token = try? tokenString.deserializeToken()
         self.additionalControls = additionalControls()
         self.onSuccess = onSuccess
@@ -88,6 +99,10 @@ struct RedeemView<AdditionalControls: View>: View {
                             Text(knownMintFromToken.displayName)
                                 .onAppear {
                                     buttonState = .idle(String(localized: "Redeem"), action: { redeem() })
+                                    if autoRedeem && !didStartAutoRedeem && canRedeemWithoutInteraction {
+                                        didStartAutoRedeem = true
+                                        redeem()
+                                    }
                                 }
                                 .foregroundStyle(.secondary)
                         } header: {
@@ -200,13 +215,9 @@ struct RedeemView<AdditionalControls: View>: View {
                         HStack {
                             Image(systemName: selection == .swap ? "checkmark.circle.fill" : "circle")
                                 .foregroundColor(selection == .swap ? .accentColor : .secondary)
-                            Text("Transfer to")
-                            Spacer()
-                            MintPicker(label: "", selectedMint: $swapTargetMint, allowsNoneState: false)
-                            .pickerStyle(MenuPickerStyle())
-                            .labelsHidden()
-                            .tint(.secondary)
-                            .fixedSize(horizontal: true, vertical: false)
+                            MintPicker(label: String(localized: "Transfer to"),
+                                       selectedMint: $swapTargetMint,
+                                       allowsNoneState: false)
                         }
                         .contentShape(Rectangle())
                         .onTapGesture {
@@ -245,26 +256,40 @@ struct RedeemView<AdditionalControls: View>: View {
     // MARK: - ADD
     
     private func addAndRedeem(mintURLstring: String) {
-        guard let _ = activeWallet, let url = URL(string: mintURLstring) else {
+        guard let wallet = activeWallet, let url = URL(string: mintURLstring) else {
             return
         }
-        
+        if AlertDetail.asksBeforeAdding(url) {
+            displayAlert(alert: AlertDetail(torMint: { addAndRedeem(mintURLstring: mintURLstring) }))
+            return
+        }
+
         buttonState = .loading()
-        
+
         Task {
             do {
-                let sendableMint = try await CashuSwift.loadMint(url: url)
-                
-                try await MainActor.run {
-                    _ = try AppSchemaV1.addMint(sendableMint, to: modelContext)
-                    try modelContext.save()
-                    redeemLogger.info("adding mint \(sendableMint.url.absoluteString) while trying to redeem a token")
+                switch try await MintConnections.prepare(url: url, wallet: wallet, in: modelContext) {
+                case .ready:
                     #if !APP_EXTENSION
-                    if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
+                    MintListBackup.publishCurrentList(for: wallet)
                     #endif
                     redeem()
+                case .change(let change):
+                    buttonState = .idle(String(localized: "Add and Redeem"), action: { addAndRedeem(mintURLstring: mintURLstring) })
+                    // Either choice remembers the token's address, so the token becomes redeemable.
+                    @MainActor func apply(useNewAddress: Bool) {
+                        do {
+                            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+                            #if !APP_EXTENSION
+                            MintListBackup.publishCurrentList(for: wallet)
+                            #endif
+                            redeem()
+                        } catch { displayAlert(alert: AlertDetail(with: error)) }
+                    }
+                    displayAlert(alert: AlertDetail(change: change, use: { apply(useNewAddress: true) },
+                                                    keep: { apply(useNewAddress: false) }))
                 }
-                
+
             } catch {
                 buttonState = .fail()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -307,55 +332,27 @@ struct RedeemView<AdditionalControls: View>: View {
             return
         }
 
-        let tokenUnit = Unit(code: token.unit)
-
         // make sure the mint is known AND NOT HIDDEN
         guard let mint = activeWallet.mints.first(where: {
-                $0.url.absoluteString == token.proofsByMint.keys.first &&
+                $0.recognizes(token.proofsByMint.keys.first) &&
                 $0.hidden == false}) else {
             redeemLogger.error("unable to determinw mint to redeem from.")
             return
         }
         
         buttonState = .loading()
-        
-        let keyString = activeWallet.privateKeyData.map { String(bytes: $0) }
-        
+
         Task {
             do {
-                let receiveResult = try await CashuSwift.receive(token: token,
-                                                                 of: CashuSwift.Mint(mint),
-                                                                 seed: activeWallet.seed,
-                                                                 privateKey: keyString) // if the token is not locked the key is ignored
-                redeemLogger.info("""
-                                  DLEQ verification for input: \(String(describing: receiveResult.inputDLEQ)), 
-                                  output: \(String(describing: receiveResult.outputDLEQ))
-                                  """)
-                
-                let proofs = try mint.addProofs(receiveResult.proofs, to: modelContext)
-                
-                let event = Event.receiveEvent(unit: tokenUnit,
-                                               shortDescription: "Receive",
-                                               wallet: activeWallet,
-                                               amount: proofs.sum,
-                                               longDescription: "",
-                                               proofs: proofs,
-                                               memo: token.memo ?? "",
-                                               mint: mint,
-                                               redeemed: true)
-                
-                modelContext.insert(event)
-                try modelContext.save()
-                
+                try await AppSchemaV1.receive(token: token, mint: mint, wallet: activeWallet, modelContext: modelContext)
+
                 buttonState = .success()
                 
                 if let onSuccess {
                     onSuccess()
                 }
                 
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    dismiss()
-                }
+                leaveAfterSuccess(delay: 1.5)
             } catch {
                 redeemLogger.error("error during redeeming of token \(error)")
                 displayAlert(alert: AlertDetail(with: error))
@@ -385,12 +382,14 @@ struct RedeemView<AdditionalControls: View>: View {
                 buttonState = .loading(String(localized: "Issuing..."))
             case .success:
                 buttonState = .success()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    dismiss()
-                }
+                leaveAfterSuccess(delay: 1.5)
                 if let onSuccess {
                     onSuccess()
                 }
+            case .pending(let message):
+                buttonState = .idle(String(localized: "Close"), action: { dismiss() })
+                displayAlert(alert: AlertDetail(title: String(localized: "Transfer Pending"),
+                                                description: message))
             case .fail(let error):
                 buttonState = .fail()
                 redeemLogger.error("could not swap token to mint due to error \(error)")
@@ -437,9 +436,7 @@ struct RedeemView<AdditionalControls: View>: View {
             didAddLockedToken = true
         }
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            dismiss()
-        }
+        leaveAfterSuccess(delay: 1)
         
         if let onSuccess {
             onSuccess()
@@ -448,10 +445,35 @@ struct RedeemView<AdditionalControls: View>: View {
     
     // MARK: - MISC
     
+    /// Once the token is dealt with, the whole flow is finished: after the
+    /// success state has been visible for `delay`, return to the wallet root
+    /// like the other flows do, no matter how deep this screen was pushed
+    /// (e.g. from the payment request screen after an NFC payment). The
+    /// Messages extension has no navigation stack and dismisses via `onSuccess`.
+    private func leaveAfterSuccess(delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            #if APP_EXTENSION
+            dismiss()
+            #else
+            dismissToRoot()
+            #endif
+        }
+    }
+    
+    /// True when redeeming can succeed without the user resolving anything first.
+    private var canRedeemWithoutInteraction: Bool {
+        switch tokenLockState {
+        case .notLocked, .match:
+            return true
+        case .mismatch, .noKey, .partial, nil:
+            return false
+        }
+    }
+    
     private var knownMintFromToken: Mint? {
         let mintURLString = token?.proofsByMint.first?.key
         if let activeWallet {
-            return activeWallet.mints.first(where: { $0.url.absoluteString == mintURLString &&
+            return activeWallet.mints.first(where: { $0.recognizes(mintURLString) &&
                                                      $0.hidden == false })
         } else {
             return nil
@@ -460,7 +482,12 @@ struct RedeemView<AdditionalControls: View>: View {
     
     private var dleqResult: CashuSwift.Crypto.DLEQVerificationResult {
         if let knownMintFromToken, let token, let proofs = token.proofsByMint.first?.value {
-            return (try? CashuSwift.Crypto.checkDLEQ(for: proofs, with: knownMintFromToken)) ?? .noData
+            do {
+                return try CashuSwift.Crypto.checkDLEQ(for: proofs, with: knownMintFromToken)
+            } catch {
+                redeemLogger.error("DLEQ verification failed with error \(error)")
+                return .fail
+            }
         } else {
             return .noData
         }

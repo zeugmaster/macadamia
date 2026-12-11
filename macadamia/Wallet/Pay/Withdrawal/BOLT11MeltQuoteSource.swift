@@ -1,32 +1,7 @@
 import SwiftUI
 import SwiftData
 import CashuSwift
-
-/// A `(Mint, MeltQuote)` pair that's been validated and is ready for execution.
-///
-/// Produced by a quote-source view and consumed by `MeltView` to run the
-/// actual melt operation. The bundle is intentionally specific to BOLT11
-/// today; future payment methods will either add their own bundle shape or
-/// drive a generalization here.
-struct MeltQuoteBundle: Equatable {
-    let mint: Mint
-    let quote: CashuSwift.Bolt11.MeltQuote
-
-    static func == (lhs: MeltQuoteBundle, rhs: MeltQuoteBundle) -> Bool {
-        lhs.mint.mintID == rhs.mint.mintID &&
-        lhs.quote.quote == rhs.quote.quote
-    }
-}
-
-/// What a quote-source view publishes back to its host so the host can
-/// drive its action button and decide when to invoke execution.
-enum MeltSourceState: Equatable {
-    case awaitingInput
-    case loading
-    case insufficientBalance
-    case error(String)
-    case ready(bundles: [MeltQuoteBundle], totalFee: Int)
-}
+import Bolt11
 
 /// Quote-source view for BOLT11 melts. Owns invoice input, mint
 /// selection (single-mint and MPP), per-mint quote fetching and the
@@ -35,8 +10,7 @@ enum MeltSourceState: Equatable {
 ///
 /// This view knows nothing about how the melt is actually performed;
 /// `MeltView` owns that. The split keeps `MeltView` payment-method
-/// agnostic so future quote sources (BOLT12, on-chain, generic) can
-/// plug in alongside this one.
+/// agnostic so other quote sources can plug in alongside this one.
 struct BOLT11MeltQuoteSource: View {
     @Query(filter: #Predicate<Wallet> { wallet in
         wallet.active == true
@@ -46,13 +20,13 @@ struct BOLT11MeltQuoteSource: View {
     let initialInvoice: String?
 
     private enum QuoteEntry: Equatable {
-        case quote(CashuSwift.Bolt11.MeltQuote)
+        case quote(CashuSwift.Bolt11.MeltQuote, URL)
         case error(String)
 
         static func == (lhs: QuoteEntry, rhs: QuoteEntry) -> Bool {
             switch (lhs, rhs) {
-            case (.quote(let l), .quote(let r)):
-                return l.quote == r.quote && l.amount == r.amount && l.feeReserve == r.feeReserve
+            case (.quote(let l, let leftURL), .quote(let r, let rightURL)):
+                return leftURL == rightURL && l.quote == r.quote && l.amount == r.amount && l.feeReserve == r.feeReserve
             case (.error(let l), .error(let r)):
                 return l == r
             default:
@@ -117,12 +91,19 @@ struct BOLT11MeltQuoteSource: View {
     }
 
     private var invoiceAmount: Int? {
-        try? invoiceString.map({ try CashuSwift.Bolt11.satAmount(from: $0) })
+        try? invoiceString.map({ try Self.satAmount(from: $0) })
+    }
+
+    static func satAmount(from invoice: String, isMPP: Bool = false) throws -> Int {
+        guard let msat = try Bolt11Decoder.decode(invoice).amountMillisatoshis else { return 0 }
+        // Whole-sat MPP allocations must not round up the Lightning amount.
+        guard !isMPP || msat % 1_000 == 0 else { throw CashuError.invalidAmount }
+        return Int(msat / 1_000 + (msat % 1_000 == 0 ? 0 : 1))
     }
 
     private var totalFee: Int {
         quoteEntries.values.compactMap { entry -> Int? in
-            if case .quote(let q) = entry { return q.feeReserve }
+            if case .quote(let q, _) = entry { return q.feeReserve }
             return nil
         }.reduce(0, +)
     }
@@ -185,7 +166,7 @@ struct BOLT11MeltQuoteSource: View {
     /// surfaced as an error rather than silently overpaying or underpaying.
     private var quoteAmountSum: Int {
         quoteEntries.values.compactMap { entry -> Int? in
-            if case .quote(let q) = entry { return q.amount }
+            if case .quote(let q, _) = entry { return q.amount }
             return nil
         }.reduce(0, +)
     }
@@ -289,7 +270,7 @@ struct BOLT11MeltQuoteSource: View {
                     Spacer()
                     if let entry = quoteEntries[mint] {
                         switch entry {
-                        case .quote(let quote):
+                        case .quote(let quote, _):
                             HStack(spacing: 4) {
                                 Text("Fee:")
                                 AmountView(amount: quote.feeReserve, unit: .sat, showUnit: false)
@@ -393,7 +374,7 @@ struct BOLT11MeltQuoteSource: View {
                                                     invoice: invoiceString,
                                                     msat: msat,
                                                     isMPP: allocationsSendable.count > 1)
-                    results.append((mint, .quote(quote)))
+                    results.append((mint, .quote(quote, mint.url)))
                 } catch CashuError.networkError {
                     results.append((mint, .error(String(localized: "Network error"))))
                 } catch CashuError.unknownError(let message) where message.contains("internal mpp not allowed") {
@@ -419,6 +400,7 @@ struct BOLT11MeltQuoteSource: View {
                            msat: Int,
                            isMPP: Bool) async throws -> CashuSwift.Bolt11.MeltQuote {
         if isMPP {
+            _ = try Self.satAmount(from: invoice, isMPP: true)
             let request = CashuSwift.Generic.MeltQuoteRequest(
                 method: .bolt11,
                 unit: Unit.sat.currencyCode,
@@ -431,7 +413,7 @@ struct BOLT11MeltQuoteSource: View {
                     ])
                 ]
             )
-            let quote = try await CashuSwift.Generic.requestMeltQuote(request, from: mint)
+            let quote = try await CashuSwift.Generic.requestMeltQuote(request, from: mint, session: try await NetworkController.shared.session(for: mint.url))
             return CashuSwift.Bolt11.MeltQuote(quote: quote.quote,
                                                request: invoice,
                                                amount: quote.amount,
@@ -446,7 +428,7 @@ struct BOLT11MeltQuoteSource: View {
         let request = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
                                                          request: invoice,
                                                          options: nil)
-        return try await CashuSwift.Bolt11.requestMeltQuote(request, from: mint)
+        return try await CashuSwift.Bolt11.requestMeltQuote(request, from: mint, session: try await NetworkController.shared.session(for: mint.url))
     }
 
     private func msatAllocations(for total: Int, mints: [Mint]) -> [Mint: Int] {
@@ -539,8 +521,8 @@ struct BOLT11MeltQuoteSource: View {
 
         var bundles: [MeltQuoteBundle] = []
         for mint in currentSelected {
-            if case .quote(let quote) = quoteEntries[mint] {
-                bundles.append(MeltQuoteBundle(mint: mint, quote: quote))
+            if case .quote(let quote, let address) = quoteEntries[mint] {
+                bundles.append(MeltQuoteBundle(mint: mint, quote: .bolt11(quote), connectionURL: address))
             }
         }
         state = .ready(bundles: bundles, totalFee: totalFee)

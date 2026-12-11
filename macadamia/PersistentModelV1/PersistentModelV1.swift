@@ -13,6 +13,8 @@ typealias Proof = AppSchemaV1.Proof
 typealias Event = AppSchemaV1.Event
 typealias Unit = Currency.Unit
 typealias BlankOutputSet = AppSchemaV1.BlankOutputSet
+typealias NostrKeypair = AppSchemaV1.NostrKeypair
+typealias NostrMessage = AppSchemaV1.NostrMessage
 
 class DatabaseManager {
     static let shared = DatabaseManager()
@@ -28,6 +30,8 @@ class DatabaseManager {
             Proof.self,
             Mint.self,
             Event.self,
+            NostrKeypair.self,
+            NostrMessage.self,
         ])
         
         // Try to use app group container
@@ -162,7 +166,9 @@ enum AppSchemaV1: VersionedSchema {
         [Wallet.self,
          Mint.self,
          Proof.self,
-         Event.self]
+         Event.self,
+         NostrKeypair.self,
+         NostrMessage.self]
     }
     
     @Model
@@ -177,6 +183,9 @@ enum AppSchemaV1: VersionedSchema {
         var name: String?
         
         var privateKeyData: Data?
+
+        /// Next NUT-20 quote-locking child index. Optional for existing stores.
+        var mintQuoteCounter: Int?
 
         @Relationship(inverse: \Mint.wallet)
         var mints: [Mint]
@@ -222,6 +231,8 @@ enum AppSchemaV1: VersionedSchema {
         var mintID: UUID
         
         var url: URL
+        // Only addresses verified through an already trusted endpoint belong here.
+        var alternateURLs: [URL]?
         var keysets: [CashuSwift.Keyset]
         var nickName: String?
         var dateAdded: Date
@@ -295,13 +306,22 @@ enum AppSchemaV1: VersionedSchema {
         
         @MainActor
         func updatedInfo() async throws -> CashuSwift.Mint.Info {
-            let info = try await CashuSwift.loadMintInfo(from: CashuSwift.Mint(self))
+            let info = try await CashuSwift.loadMintInfo(from: CashuSwift.Mint(self), session: try await NetworkController.shared.session(for: self.url))
             try await MainActor.run {
                 infoData = try JSONEncoder().encode(info)
                 infoLastUpdated = Date.now
             }
             return info
         }
+
+        #if DEBUG
+        /// Seeds the info cache so preview payment options load without a network request.
+        @MainActor
+        func setPreviewInfo(_ info: CashuSwift.Mint.Info) throws {
+            infoData = try JSONEncoder().encode(info)
+            infoLastUpdated = Date.now
+        }
+        #endif
     }
 
     @Model
@@ -441,11 +461,42 @@ enum AppSchemaV1: VersionedSchema {
         // another case where SwiftData refuses to store the "complex" codable struct
         // so we need to (de-) serialize it ourselves
         private var blankOutputData: Data?
+
+        // NUT-30 withdrawals persist the library's whole melt context (inputs, blank
+        // outputs, keyset snapshot) instead of `blankOutputData`. Additive optional
+        // like the fee columns, so legacy rows read nil.
+        private var onchainMeltContextData: Data?
+
+        // Saved before a swap, including random locked outputs that a seed cannot restore.
+        var sendContextData: Data?
+        // A pending operation keeps its endpoints when the user changes a mint's connection.
+        var connectionURLs: [String: URL]?
         
         var redeemed: Bool?
-        
+
         var groupingID: UUID?
-        
+
+        // Dedicated transfer endpoints, set on creation for new transfer events.
+        // nil on rows written before these fields existed — those resolve via the
+        // proofs relationship / positional order in `transferMints`. Deliberately
+        // unidirectional: `mints` keeps the only explicit inverse pair with
+        // Mint.events, so relationship inference stays unambiguous.
+        @Relationship(deleteRule: .nullify)
+        var fromMint: Mint?
+
+        @Relationship(deleteRule: .nullify)
+        var toMint: Mint?
+
+        // Fee breakdown, both additive optionals so legacy rows read nil and the
+        // views hide the rows. Set after init like `fromMint`/`toMint`.
+        /// NUT-02 input fee the mint kept on this transaction's ecash inputs
+        /// (the swap fee of a send/receive, the input fee of a melt).
+        var inputFee: Int?
+
+        /// Fee the mint's payment backend charged beyond the invoice amount
+        /// (the Lightning routing fee of a BOLT11/BOLT12 melt). nil for send/receive.
+        var paymentFee: Int?
+
         enum Kind: Codable {
             case pendingMint
             case mint
@@ -503,6 +554,13 @@ enum AppSchemaV1: VersionedSchema {
         var mintQuote: CashuSwift.Bolt11.MintQuote? {
             get {
                 if let bolt11MintQuoteData {
+                    // A generic quote's stored JSON would also decode as a BOLT11 quote
+                    // (unknown keys are ignored), so route on the persisted method first:
+                    // BOLT11 rows never contain a `method` key, generic rows always do.
+                    if let method = (try? JSONDecoder().decode(StoredQuoteMethodProbe.self, from: bolt11MintQuoteData))?.method,
+                       method != CashuSwift.PaymentMethodID.bolt11.rawValue {
+                        return nil
+                    }
                     return try? JSONDecoder().decode(CashuSwift.Bolt11.MintQuote.self, from: bolt11MintQuoteData)
                 }
                 // Fall back to the legacy composite for rows migrated from the App Store build.
@@ -514,9 +572,32 @@ enum AppSchemaV1: VersionedSchema {
             }
         }
 
+        var genericMintQuote: CashuSwift.Generic.MintQuote? {
+            get {
+                guard let bolt11MintQuoteData,
+                      let quote = try? JSONDecoder().decode(CashuSwift.Generic.MintQuote.self, from: bolt11MintQuoteData),
+                      !quote.method.rawValue.isEmpty,
+                      quote.method.kind != .bolt11 else {
+                    return nil
+                }
+                return quote
+            }
+            set {
+                bolt11MintQuoteData = newValue.flatMap { try? JSONEncoder().encode($0) }
+                bolt11MintQuote = nil // vacate the legacy slot once rewritten
+            }
+        }
+
         var bolt11MeltQuote: CashuSwift.Bolt11.MeltQuote? {
             get {
                 guard let data = bolt11MeltQuoteData else { return nil }
+                // A generic quote's stored JSON would also decode through one of the
+                // BOLT11 shapes below, so route on the persisted method first: BOLT11
+                // rows never contain a `method` key, generic rows always do.
+                if let method = (try? JSONDecoder().decode(StoredQuoteMethodProbe.self, from: data))?.method,
+                   method != CashuSwift.PaymentMethodID.bolt11.rawValue {
+                    return nil
+                }
                 // Current shape first. Rows written before the cashu-swift payment-method
                 // namespace overhaul stored `unit`/`request` inside a nested `quoteRequest`
                 // and had no top-level `unit`, so the current decoder throws on them; fall
@@ -530,6 +611,21 @@ enum AppSchemaV1: VersionedSchema {
                 bolt11MeltQuoteData = try? JSONEncoder().encode(newValue)
             }
         }
+
+        var genericMeltQuote: CashuSwift.Generic.MeltQuote? {
+            get {
+                guard let data = bolt11MeltQuoteData,
+                      let quote = try? JSONDecoder().decode(CashuSwift.Generic.MeltQuote.self, from: data),
+                      !quote.method.rawValue.isEmpty,
+                      quote.method.kind != .bolt11 else {
+                    return nil
+                }
+                return quote
+            }
+            set {
+                bolt11MeltQuoteData = newValue.flatMap { try? JSONEncoder().encode($0) }
+            }
+        }
         
         var blankOutputs: BlankOutputSet? {
             get {
@@ -538,6 +634,16 @@ enum AppSchemaV1: VersionedSchema {
             }
             set {
                 blankOutputData = try? JSONEncoder().encode(newValue)
+            }
+        }
+        
+        var onchainMeltContext: CashuSwift.Onchain.MeltContext? {
+            get {
+                guard let data = onchainMeltContextData else { return nil }
+                return try? JSONDecoder().decode(CashuSwift.Onchain.MeltContext.self, from: data)
+            }
+            set {
+                onchainMeltContextData = newValue.flatMap { try? JSONEncoder().encode($0) }
             }
         }
         
@@ -572,6 +678,129 @@ enum AppSchemaV1: VersionedSchema {
         func tuple() -> (outputs: [CashuSwift.Output], blindingFactors: [String], secrets: [String]) {
             (outputs, blindingFactors, secrets)
         }
+    }
+
+    /// An ephemeral nostr keypair generated for a single payment request (NUT-18 nostr
+    /// transport). Stored in the database — NOT the keychain — so it shares the wallet's
+    /// lifecycle and cannot survive an app uninstall. Key material is kept as plain hex
+    /// strings because this file is compiled into the messages extension, which does not
+    /// link NostrSDK.
+    @Model
+    final class NostrKeypair {
+
+        @Attribute(.unique)
+        var keypairID: UUID
+
+        /// 64-character lowercase hex private key
+        var privateKeyHex: String
+
+        /// 64-character lowercase hex public key, cached for subscription filter construction
+        var publicKeyHex: String
+
+        var dateCreated: Date
+
+        /// The paymentId of the payment request this key was generated for;
+        /// nil for the key imported from the legacy keychain storage.
+        var paymentId: String?
+
+        /// Whether this key was imported from the legacy single-key keychain storage.
+        var isLegacy: Bool
+
+        // Deliberately unidirectional (no inverse on Wallet), like Event.fromMint/toMint:
+        // Wallet keeps its single explicit inverse pair and its stored schema stays untouched.
+        @Relationship(deleteRule: .nullify)
+        var wallet: Wallet?
+
+        @Relationship(deleteRule: .cascade, inverse: \NostrMessage.keypair)
+        var messages: [NostrMessage]
+
+        /// Keys stop being included in relay subscriptions this long after creation.
+        static let activeLifetime: TimeInterval = 90 * 24 * 60 * 60
+
+        var isActive: Bool {
+            Date().timeIntervalSince(dateCreated) < Self.activeLifetime
+        }
+
+        init(privateKeyHex: String,
+             publicKeyHex: String,
+             paymentId: String?,
+             isLegacy: Bool = false,
+             wallet: Wallet?) {
+            self.keypairID = UUID()
+            self.privateKeyHex = privateKeyHex
+            self.publicKeyHex = publicKeyHex
+            self.dateCreated = Date()
+            self.paymentId = paymentId
+            self.isLegacy = isLegacy
+            self.wallet = wallet
+            self.messages = []
+        }
+    }
+
+    /// Ledger row for a gift-wrapped nostr message the wallet has processed, keyed by the
+    /// unsealed rumor's event id. Lets the receive pipeline skip messages relays replay
+    /// across launches without re-checking proof state or re-attempting a redeem.
+    @Model
+    final class NostrMessage {
+
+        /// The unsealed rumor's nostr event id (hex).
+        @Attribute(.unique)
+        var messageID: String
+
+        var dateReceived: Date
+
+        private var outcomeRawValue: String
+
+        var outcome: Outcome {
+            get { Outcome(rawValue: outcomeRawValue) ?? .failed }
+            set { outcomeRawValue = newValue.rawValue }
+        }
+
+        /// eventID of the history Event created on a successful redeem, if any.
+        var eventID: UUID?
+
+        var keypair: NostrKeypair?
+
+        /// The received token (cashuB), kept so the inbox can show and redeem it after relays
+        /// stop replaying the message. Nil for rows recorded before the inbox existed.
+        var tokenString: String?
+
+        enum Outcome: String {
+            case received      // retryable: stored, not attempted yet
+            case redeemed      // terminal: proofs were swapped into the wallet
+            case spent         // terminal: proofs were already spent elsewhere
+            case unknownMint   // retryable: the user may add the mint later
+            case failed        // retryable: transient network or mint error
+            case declined      // terminal: the user turned it down; kept so relay replays stay ignored
+
+            var isTerminal: Bool { self == .redeemed || self == .spent || self == .declined }
+        }
+
+        /// A payment from a mint the active wallet doesn't know, waiting for the user to
+        /// redeem or decline it.
+        var awaitsAction: Bool { outcome == .unknownMint && keypair?.wallet?.active == true }
+
+        init(messageID: String,
+             outcome: Outcome,
+             eventID: UUID? = nil,
+             keypair: NostrKeypair?,
+             tokenString: String? = nil) {
+            self.messageID = messageID
+            self.dateReceived = Date()
+            self.outcomeRawValue = outcome.rawValue
+            self.eventID = eventID
+            self.keypair = keypair
+            self.tokenString = tokenString
+        }
+    }
+
+    /// Decodes only the `method` key of a stored quote blob, to route between the
+    /// BOLT11-typed and generic accessors. Rows written from BOLT11 quotes (current
+    /// shape and the legacy mirrors) never contain a `method` key — it is a computed
+    /// property excluded from their CodingKeys — while generic-method rows always
+    /// do: the library grafts the method into the quote's raw JSON on creation.
+    fileprivate struct StoredQuoteMethodProbe: Decodable {
+        let method: String?
     }
 
     /// All-optional mirror of the persisted `CashuSwift.Bolt11.MintQuote` columns, used as the
@@ -665,6 +894,10 @@ enum AppSchemaV1: VersionedSchema {
         }
     }
     
+    static func keysetCollisionError(_ colliding: [Mint]) -> macadamiaError {
+        .mintVerificationError("This mint's keysets collide with \(colliding.map(\.displayName).joined(separator: ", ")). It should not be used and might not be trustworthy.")
+    }
+
     @MainActor
     static func addMint(_ mint: MintRepresenting,
                         to context: ModelContext,
@@ -677,12 +910,8 @@ enum AppSchemaV1: VersionedSchema {
         
         let mints = activeWallet.mints
         
-        guard mint.keysets.allSatisfy(\.validID) else {
+        guard !mint.keysets.isEmpty, mint.keysets.allSatisfy(\.validID) else {
             throw macadamiaError.mintVerificationError("This mint is using invalid keyset IDs, you should not trust it.")
-        }
-        
-        if let colliding = mints.filter({ $0.hidden == false }).keysetCollisions(with: mint) {
-                         throw macadamiaError.mintVerificationError("This mint's keysets collide with \(colliding.map({ $0.displayName }).joined(separator: ", ")). It should not be used and might not be trustworthy.")
         }
         
         if let mint = mints.first(where: { $0.matches(mint) }) {
@@ -691,6 +920,10 @@ enum AppSchemaV1: VersionedSchema {
             addProofs(proofs, to: mint)
             return mint
         } else {
+            // Hidden mints retain counters and proofs and must participate in identity checks.
+            if let colliding = mints.keysetCollisions(with: mint) {
+                throw keysetCollisionError(colliding)
+            }
             
             let newMint = Mint(mint)
             newMint.wallet = activeWallet
@@ -788,11 +1021,11 @@ extension CashuSwift.Keyset: @retroactive Equatable {
 }
 
 extension MintRepresenting {
-    ///Checks whether two mints are the same by making sure they have the same URL (for now) and share at least one keyset
+    /// Requires a known connection address and a matching keyset.
     ///For use instead of `==` which checks `PersistentIdentifiers` only
     func matches(_ mint: MintRepresenting) -> Bool {
-        self.url == mint.url && // TODO: remove to allow for changing DNS
-        self.keysets.contains(where: mint.keysets.contains) // TODO: efficiency via Hashable conformance
+        ((self as? Mint)?.recognizes(mint.url) ?? self.url.matches(mint.url)) &&
+        MintConnections.sharesKeys(self.keysets, mint.keysets)
     }
 }
 
@@ -807,6 +1040,12 @@ extension Array where Element == Proof {
 extension Array where Element == Proof {
     func setState(_ state: Proof.State) {
         self.forEach { $0.state = state }
+    }
+
+    /// NUT-02 input fee for spending these proofs: ceil(Σ ppk / 1000), the same
+    /// formula as `Mint.select` and `CashuSwift.calculateFee`.
+    var inputFee: Int {
+        (self.reduce(0) { $0 + $1.inputFeePPK } + 999) / 1000
     }
 }
 

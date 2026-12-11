@@ -55,13 +55,36 @@ struct RequestPay: View {
         wallets.first
     }
     
-    private var insufficentBalance: Bool {
-        guard let selectedMint else { return false }
-        return selectedMint.balance(for: .sat) < (paymentRequest.amount ?? userProvidedAmount ?? 0)
+    /// The unit the request is denominated in. NUT-18 makes it optional and
+    /// defaults to sat; anything else (fiat, custom units like "bux") is fine as
+    /// long as one of the accepted mints holds ecash in it.
+    private var requestUnit: Currency.Unit {
+        Unit(paymentRequest.unit) ?? .sat
     }
     
-    private var possibleMints: [Mint] {
+    private var requestedAmount: Int? {
+        paymentRequest.amount ?? userProvidedAmount
+    }
+    
+    /// The note the requester attached (NUT-18 `d`). It travels with the
+    /// payment as the payload memo so the recipient sees what was paid for.
+    private var requestMemo: String? {
+        (paymentRequest.description?.trimmingCharacters(in: .whitespacesAndNewlines)).nilWhenEmtpy
+    }
+    
+    private var insufficentBalance: Bool {
+        guard let selectedMint else { return false }
+        return selectedMint.balance(for: requestUnit) < (requestedAmount ?? 0)
+    }
+    
+    /// Mints the request allows, regardless of unit.
+    private var acceptedMints: [Mint] {
         mintsInUse.acceptedByPaymentRequest(mintURLs: paymentRequest.mints ?? [])
+    }
+    
+    /// Accepted mints that hold ecash in the requested unit.
+    private var possibleMints: [Mint] {
+        acceptedMints.filter { $0.balance(for: requestUnit) > 0 }
     }
     
     private var relayConnectionIndicatorColor: Color {
@@ -76,18 +99,15 @@ struct RequestPay: View {
     }
     
     private var actionButtonDisabled: Bool {
-        // Require a selection from the request's accepted mints. When the request
-        // specifies no mints, possibleMints is the whole wallet, so any mint is
-        // allowed; when it requires mints we don't hold, possibleMints is empty and
-        // nothing can be selected, which keeps the button disabled.
+        // Require a selection from the mints that can pay this request: accepted
+        // by the request (any mint when it lists none) and holding ecash in the
+        // requested unit. When no mint qualifies, possibleMints is empty, nothing
+        // can be selected, and the button stays disabled.
         guard let selectedMint, possibleMints.contains(selectedMint) else { return true }
 
-        let requiredAmount = paymentRequest.amount ?? userProvidedAmount ?? 0
+        let requiredAmount = requestedAmount ?? 0
         if requiredAmount <= 0 { return true }
-        if requiredAmount > selectedMint.balance(for: .sat) { return true }
-        if (Unit(paymentRequest.unit) ?? .sat) != .sat {
-            return true
-        }
+        if requiredAmount > selectedMint.balance(for: requestUnit) { return true }
         if let transports = paymentRequest.transports,
            transports.contains(where: { $0.type == "nostr" }) {
             switch nostrService.aggregateConnectionState {
@@ -107,15 +127,17 @@ struct RequestPay: View {
                     HStack(alignment: .center) {
                         if let amount = paymentRequest.amount {
                             AmountView(amount: amount,
-                                       unit: Unit(paymentRequest.unit) ?? .sat,
+                                       unit: requestUnit,
                                        showUnit: false)
                         } else {
-                            TextField("", text: $userProvidedAmountString, prompt: Text("Amount..."))
+                            TextField("",
+                                      text: $userProvidedAmountString,
+                                      prompt: Text("Amount..."))
                                 .keyboardType(.numberPad)
                                 .disabled(buttonState.type != .idle)
                         }
                         Spacer()
-                        Text((Unit(paymentRequest.unit) ?? .sat).currencyCode)
+                        Text(requestUnit.currencyCode)
                     }
                     .monospaced()
                     .lineLimit(1)
@@ -136,6 +158,15 @@ struct RequestPay: View {
                 mintSelector
                     .disabled(buttonState.type != .idle || token != nil)
                 transportSelector
+                    .disabled(buttonState.type != .idle || token != nil)
+                
+                if let requestMemo {
+                    Section {
+                        Text(requestMemo)
+                    } header: {
+                        Text("Memo")
+                    }
+                }
                 
                 if let lockingCondition = paymentRequest.lockingCondition {
                     Section {
@@ -189,9 +220,6 @@ struct RequestPay: View {
                 showBalanceError = insufficentBalance
             }
         }
-        .onChange(of: selectedTransport, {
-            token = nil
-        })
         .navigationTitle("Payment Request")
         .alertView(isPresented: $showAlert, currentAlert: currentAlert)
     }
@@ -241,20 +269,18 @@ struct RequestPay: View {
                                 Image(systemName: mint == selectedMint ? "checkmark.circle.fill" : "circle")
                                 Text(mint.displayName)
                                 Spacer()
-                                Group {
-                                    let balance = mint.balance(for: .sat)
-
-                                    AmountView(amount: balance, unit: .sat)
-                                }
-                                .monospaced()
+                                AmountView(amount: mint.balance(for: requestUnit), unit: requestUnit)
+                                    .monospaced()
                             }
                         }
                     }
                 }
             }
         } footer: {
-            if possibleMints.isEmpty {
+            if acceptedMints.isEmpty {
                 Text("Payment is requested from a mint you don't have any ecash with.")
+            } else if possibleMints.isEmpty {
+                Text("None of the accepted mints hold any ecash in the requested unit.")
             }
         }
     }
@@ -307,95 +333,81 @@ struct RequestPay: View {
             return
         }
         
-        guard let amount = paymentRequest.amount ?? userProvidedAmount else {
+        guard let amount = requestedAmount, amount > 0 else {
             logger.error("no amount provided")
             return
         }
         
+        let unit = requestUnit
+        
         Task { @MainActor in
+            buttonState = .loading()
+            
+            let payload: CashuSwift.PaymentRequestPayload
             do {
-                buttonState = .loading()
-                
-                guard let proofs = selectedMint.select(amount: amount,
-                                                       unit: Unit(paymentRequest.unit) ?? .sat) else {
-                    // TODO: log error
-                    return
+                if let condition = paymentRequest.lockingCondition, condition.kind != "P2PK" {
+                    throw CashuError.paymentRequestValidation("Only P2PK payment requests are supported.")
                 }
-                
-                proofs.selected.setState(.pending)
-                
-                // TODO: add memo field
-                let requestResponse = try await CashuSwift.send(request: paymentRequest,
-                                                                mint: CashuSwift.Mint(selectedMint),
-                                                                inputs: proofs.selected.sendable(),
-                                                                memo: nil,
-                                                                seed: activeWallet.seed)
-                
-                if let counterIncrease = requestResponse.counterIncrease {
-                    selectedMint.increaseDerivationCounterForKeysetWithID(counterIncrease.keysetID,
-                                                                          by: counterIncrease.increase)
-                }
-                
-                proofs.selected.setState(.spent)
-                
-                try selectedMint.addProofs(requestResponse.change,
-                                           to: modelContext,
-                                           increaseDerivationCounter: false)
-                
-                let event = Event.sendEvent(unit: Unit(paymentRequest.unit) ?? .sat,
-                                            shortDescription: "Send",
-                                            wallet: activeWallet,
-                                            amount: paymentRequest.amount ?? userProvidedAmount ?? 0,
-                                            token: requestResponse.payload.toToken(),
-                                            longDescription: "",
-                                            proofs: [],
-                                            memo: "",
-                                            mint: selectedMint)
-                
-                modelContext.insert(event)
-                try modelContext.save()
-                
-                if let transport = selectedTransport {
-                    if transport.type == "nostr" {
-                        await sendViaNIP17(payload: requestResponse.payload, receiveerNPUB: transport.target)
-                    } else if transport.type == "post" {
-                        await sendViaHTTP(payload: requestResponse.payload, urlString: transport.target)
-                    } else {
-                        // TODO: show error
-                    }
-                } else {
-                    token = requestResponse.payload.toToken()
-                    buttonState = .success()
-                }
-
-            } catch {
-                buttonState = .fail()
+                let token = try await AppSchemaV1.createToken(mint: selectedMint, activeWallet: activeWallet,
+                    amount: amount, unit: unit, memo: requestMemo ?? "", modelContext: modelContext,
+                    lockingKey: paymentRequest.lockingCondition?.data)
+                // Name the mint the way the request does, so the receiver recognizes it.
+                let requested = (paymentRequest.mints ?? []).compactMap(URL.init(string:)).first(where: selectedMint.recognizes)
+                payload = CashuSwift.PaymentRequestPayload(id: paymentRequest.paymentId, memo: requestMemo,
+                    mint: (requested ?? selectedMint.publicURL).absoluteString, unit: token.unit,
+                    proofs: token.proofsByMint.values.flatMap { $0 })
+            } catch let error as AppSchemaV1.SendError {
+                buttonState = .fail(String(localized: "Pending"))
                 displayAlert(alert: AlertDetail(with: error))
+                return
+            } catch {
+                failAndReset(with: AlertDetail(with: error))
+                return
             }
+
+            guard let transport = selectedTransport else {
+                token = payload.toToken()
+                buttonState = .success()
+                return
+            }
+            
+            switch transport.type {
+            case "nostr":
+                await sendViaNIP17(payload: payload, receiveerNPUB: transport.target)
+            case "post":
+                await sendViaHTTP(payload: payload, urlString: transport.target)
+            default:
+                // Unknown transport: hand the token to the user for manual delivery.
+                logger.warning("unsupported transport type \(transport.type), showing token instead")
+                token = payload.toToken()
+                buttonState = .success()
+            }
+        }
+    }
+    
+    /// Marks the action as failed and returns the button to idle after a short
+    /// delay. Only for failures that happen before the mint swapped our inputs.
+    private func failAndReset(with alert: AlertDetail) {
+        buttonState = .fail()
+        displayAlert(alert: alert)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            buttonState = .idle("Pay", action: pay)
         }
     }
     
     private func sendViaNIP17(payload: CashuSwift.PaymentRequestPayload, receiveerNPUB: String) async {
         do {
-            // Get sender's nsec from keychain
-            guard let senderNsec = try? NostrKeychain.getNsec() else {
-                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Nostr Key Missing"), description: String(localized: "Please configure your Nostr key in Settings to send DMs.")))
-                buttonState = .fail()
-                return
-            }
-            
             // Encode payload as JSON
             let encoder = JSONEncoder()
             encoder.outputFormatting = .prettyPrinted
             let jsonData = try encoder.encode(payload)
             guard let jsonString = String(data: jsonData, encoding: .utf8) else {
-                displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Encoding Error"), description: String(localized: "Failed to encode payment data.")))
-                buttonState = .fail()
+                notDelivered(payload, reason: String(localized: "Failed to encode payment data."))
                 return
             }
-            
-            // Send the DM via NIP-17
-            try await nostrService.sendNIP17(from: senderNsec, to: receiveerNPUB, message: jsonString)
+
+            // Send the DM via NIP-17, signed by a throwaway key the service generates
+            try await nostrService.sendNIP17(to: receiveerNPUB, message: jsonString)
             
             buttonState = .success()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -406,7 +418,7 @@ struct RequestPay: View {
             if let nostrError = error as? NostrServiceError {
                 switch nostrError {
                 case .noKeypairAvailable:
-                    errorMessage = "Invalid Nostr key format"
+                    errorMessage = "Failed to generate Nostr key"
                 case .invalidRecipientPubkey:
                     errorMessage = "Invalid recipient public key"
                 case .encryptionFailed:
@@ -420,9 +432,17 @@ struct RequestPay: View {
                 errorMessage = error.localizedDescription
             }
             
-            displayAlert(alert: AlertDetail(title: String(localized: "🛰️ Transmission Error"), description: errorMessage))
-            buttonState = .fail()
+            notDelivered(payload, reason: errorMessage)
         }
+    }
+
+    /// Delivery failed after the swap: the ecash already left the balance and is in
+    /// the history, so say that instead of reporting a failed payment.
+    private func notDelivered(_ payload: CashuSwift.PaymentRequestPayload, reason: String) {
+        token = payload.toToken() // let the user deliver it manually
+        buttonState = .fail(String(localized: "Not delivered"))
+        displayAlert(alert: AlertDetail(title: String(localized: "Ecash not delivered"),
+                                        description: String(localized: "\(reason)\n\nThe ecash has left your balance and is listed in your history. Send the token below to the recipient manually.")))
     }
     
     private func sendViaHTTP(payload: CashuSwift.PaymentRequestPayload, urlString: String) async {
@@ -430,23 +450,14 @@ struct RequestPay: View {
         
         guard (string.hasPrefix("http") || string.hasPrefix("https")),
               let url = URL(string: urlString) else {
-            displayAlert(alert: AlertDetail(title: String(localized: "HTTP transport URL invalid."), description: String(localized: "The provided string \(urlString) does not seem to be valid. Please send the ecash manually or reclaim it.")))
-            token = payload.toToken() // show the token so the user has a fallback
+            notDelivered(payload, reason: String(localized: "HTTP transport URL invalid."))
             return
         }
         
         do {
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            request.httpBody = try JSONEncoder().encode(payload)
-            let (_, response) = try await URLSession.shared.data(for: request)
-            
-            if let httpResponse = response as? HTTPURLResponse {
-                if !(200...299).contains(httpResponse.statusCode) {
-                    displayAlert(alert: AlertDetail(title: String(localized: "⚠️ Unexpected HTTP Response"), description: String(localized: "The request returned status: \(String(describing: httpResponse))")))
-                }
-            }
-            
+            _ = try await CashuSwift.sendPaymentViaHTTP(payload: payload, to: url.absoluteString,
+                session: NetworkController.shared.session(for: url))
+
             buttonState = .success()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 dismiss()
@@ -461,7 +472,8 @@ struct RequestPay: View {
                                               }
                                           }),
                                           secondaryButton: AlertButton(title: String(localized: "Cancel"), role: .cancel, action: {
-                                              buttonState = .fail()
+                                              token = payload.toToken() // keep the swapped ecash reachable
+                                              buttonState = .fail(String(localized: "Not delivered"))
                                           }))
             displayAlert(alert: alertDetail)
         }
@@ -493,12 +505,6 @@ struct SystemImageBadge: View {
         }
     }
 }
-
-#Preview {
-    SystemImageBadge(systemName: "network", count: 3)
-        .foregroundStyle(.red)
-}
-
 
 //#Preview {
 //    RequestPay()

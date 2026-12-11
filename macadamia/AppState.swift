@@ -59,7 +59,6 @@ class AppState: ObservableObject {
 
         concealAmounts = AmountConcealment.userDefaults.bool(forKey: AmountConcealment.userDefaultsKey)
 
-        loadExchangeRates()
     }
     
     // Preview/Mock initializer - skips network calls and UserDefaults

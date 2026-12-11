@@ -10,10 +10,21 @@ import SwiftData
 
 struct EventList: View {
     
-    struct EventGroup: Identifiable {
+    struct EventGroup: Identifiable, Hashable {
         let events: [Event]
         let date: Date // hold the latest date for the group for chronological sorting
         let id: UUID
+
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+        }
+    }
+
+    enum Destination: Hashable {
+        case all
+        case event(EventGroup)
     }
     
     enum Style { case minimal, full }
@@ -72,7 +83,7 @@ struct EventList: View {
                                 .listRowSeparator(.hidden)
                         }
                         if eventGroups.count > shortListLength {
-                            NavigationLink(destination: EventList(style: .full),
+                            NavigationLink(value: Destination.all,
                                            label: {
                                 HStack {
                                     Spacer().frame(width: 28)
@@ -94,13 +105,15 @@ struct EventList: View {
                     ForEach(eventGroups) { group in
                         FullRow(eventGroup: group)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button {
-                                deleteEvents(of: group)
-                            } label: {
-                                Image(systemName: "trash")
-                                    .foregroundColor(.white)
+                            if group.events.allSatisfy({ $0.sendContextData == nil }) {
+                                Button {
+                                    deleteEvents(of: group)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .foregroundColor(.white)
+                                }
+                                .tint(Color.black)
                             }
-                            .tint(Color.black)
                         }
                     }
                 }
@@ -135,7 +148,7 @@ struct EventList: View {
         let eventGroup: EventGroup
         
         var body: some View {
-            NavigationLink(destination: destination(for: eventGroup)) {
+            NavigationLink(value: Destination.event(eventGroup)) {
                 VStack(alignment: .leading) {
                     HStack {
                         image
@@ -199,8 +212,7 @@ struct EventList: View {
         private var mintLabel: Text {
             switch eventGroup.events.first?.kind {
             case .pendingTransfer, .transfer:
-                if let from = eventGroup.events.first?.mints?[0],
-                   let to = eventGroup.events.first?.mints?[1] {
+                if let (from, to) = eventGroup.events.first?.transferMints {
                     return Text("\(from.displayName) ") + Text(Image(systemName: "arrow.right")) + Text(" \(to.displayName)")
                 } else {
                     return Text("...")
@@ -219,7 +231,7 @@ struct EventList: View {
         let eventGroup: EventGroup
         
         var body: some View {
-            NavigationLink(destination: destination(for: eventGroup)) {
+            NavigationLink(value: Destination.event(eventGroup)) {
                 VStack {
                     HStack {
                         Image(systemName: "building.columns.fill")
@@ -272,6 +284,8 @@ struct EventList: View {
     }
     
     private func deleteEvents(of group: EventGroup) {
+        // Pending sends contain secrets required to recover a lost mint response.
+        guard group.events.allSatisfy({ $0.sendContextData == nil }) else { return }
         withTransaction(Transaction(animation: .default)) {
             group.events.forEach { modelContext.delete($0) }
             try? modelContext.save()
@@ -287,7 +301,7 @@ struct EventList: View {
         switch primaryEvent.kind {
         case .pendingMint:      return (String(localized: "Pending Ecash"), nil)
         case .mint:             return (String(localized: "Ecash created"), nil)
-        case .send:             return (String(localized: "Send"), primaryEvent.memo.nilWhenEmtpy)
+        case .send:             return (primaryEvent.sendContextData == nil ? String(localized: "Send") : String(localized: "Pending Send"), primaryEvent.memo.nilWhenEmtpy)
         case .receive:          return (String(localized: "Receive"), primaryEvent.memo.nilWhenEmtpy)
         case .pendingReceive:   return (String(localized: "Pending Receive"), nil)
         case .pendingMelt:      return (String(localized: "Pending Payment"), nil)
@@ -309,15 +323,26 @@ struct EventList: View {
         // Events sharing a groupingID belong to the same transaction and
         // therefore share a currency unit; pull it off the first event.
         let unit = group.events.first?.currencyUnit ?? .sat
-        let sum = group.events.reduce(0, { $0 + ($1.amount ?? 0) })
+        let amounts = group.events.compactMap(\.amount)
+        guard !amounts.isEmpty else { return nil }
+        let sum = amounts.reduce(0, +)
         return amountDisplayString(sum, unit: unit, negative: negative)
     }
     
     @ViewBuilder
-    private static func destination(for group: EventGroup) -> some View {
+    static func destination(for group: EventGroup) -> some View {
         switch group.events.first?.kind {
         case .pendingMint:
-            MintView(pendingMintEvent: group.events.first)
+            if let event = group.events.first {
+                let result = Result { try DepositQuoteView.restoreQuote(from: event) }
+                switch result {
+                case .success(let quote):
+                    DepositQuoteView(quote: quote)
+                case .failure(let error):
+                    ContentUnavailableView("Deposit unavailable", systemImage: "exclamationmark.triangle",
+                                           description: Text(error.localizedDescription))
+                }
+            }
         case .mint:
             if let e = group.events.first { MintEventSummary(event: e) } else { Text("No mint event provided.") }
         case .send:
@@ -327,7 +352,16 @@ struct EventList: View {
         case .pendingReceive:
             if let e = group.events.first { RedeemLaterView(event: e) } else { Text("No pending receive event provided.") }
         case .pendingMelt:
-            MeltView(events: group.events)
+            // Lightning payments resume in the shared melt flow.
+            if let e = group.events.first, let quote = e.genericMeltQuote, quote.method != .bolt12 {
+                if quote.method.kind == .onchain {
+                    OnchainMeltView(pendingEvent: e)
+                } else {
+                    GenericMeltView(pendingEvent: e)
+                }
+            } else {
+                MeltView(events: group.events)
+            }
         case .melt:
             MeltEventSummary(events: group.events)
         case .restore:

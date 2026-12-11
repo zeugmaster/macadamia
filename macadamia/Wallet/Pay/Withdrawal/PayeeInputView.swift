@@ -71,12 +71,32 @@ struct PayeeInputView: View {
             
             Spacer().frame(height: 20)
             
-            InputView(supportedTypes: [.bolt11Invoice, .lightningAddress, .lnurlPay, .merchantCode]) { result in
+            InputView(supportedTypes: [.bolt11Invoice, .bolt12Offer, .lightningAddress, .lnurlPay, .merchantCode, .bitcoinAddress]) { result in
                 input = result
             }
             .opacity(hideScanner ? 0 : 1)
             .animation(.easeInOut(duration: 0.2), value: hideScanner)
-            
+
+            Spacer().frame(height: 20)
+
+            NavigationLink {
+                GenericMeltView()
+            } label: {
+                HStack {
+                    Image(systemName: "banknote")
+                    Text("Other Withdrawal Methods")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.gray.opacity(0.3)))
+            }
+            .foregroundStyle(.primary)
+            .opacity(hideScanner ? 0 : 1)
+            .animation(.easeInOut(duration: 0.2), value: hideScanner)
+
             Spacer()
         }
         .padding()
@@ -85,9 +105,13 @@ struct PayeeInputView: View {
             case .bolt11Invoice:
                 // go directly to melt view
                 MeltView(invoice: input.payload)
+            case .bolt12Offer:
+                MeltView(offer: input.payload)
             case .lightningAddress, .lnurlPay, .merchantCode:
                 // merchantCode payload is already converted to a lightning address
                 LNURLPayView(userInput: input.payload)
+            case .bitcoinAddress:
+                OnchainMeltView(request: input.payload)
             default:
                 Text("Unsupported Input")
             }
@@ -101,17 +125,17 @@ struct PayeeInputView: View {
             return
         }
         
-        let inputValidationResult = InputValidator.validate(textFieldInput, supportedTypes: [.bolt11Invoice, .lightningAddress, .lnurlPay])
+        let inputValidationResult = InputValidator.validate(textFieldInput, supportedTypes: [.bolt11Invoice, .bolt12Offer, .lightningAddress, .lnurlPay, .bitcoinAddress])
         
         switch inputValidationResult {
         case .valid(let result):
             input = result
-        case .invalid(_):
+        case .invalid(let message):
             let desc = String(localized: """
-                This field supports BOLT11 invoices, LNURL strings (LNURL1...) or \
-                Lightning Addresses (e.g. user@host.com).
+                This field supports BOLT11 invoices, BOLT12 offers, LNURL strings (LNURL1...), \
+                Lightning Addresses (e.g. user@host.com) or Bitcoin addresses.
                 """)
-            displayAlert(alert: AlertDetail(title: String(localized: "Invalid Input"), description: desc))
+            displayAlert(alert: AlertDetail(title: String(localized: "Invalid Input"), description: message + "\n\n" + desc))
         }
     }
     

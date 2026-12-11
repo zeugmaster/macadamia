@@ -35,7 +35,7 @@ enum Currency {
             return nil
         }
 
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else {
+        guard let (data, _) = try? await NetworkController.shared.data(from: url) else {
             return nil
         }
 

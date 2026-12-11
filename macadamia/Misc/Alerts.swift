@@ -28,8 +28,41 @@ struct AlertDetail {
         self.tertiaryButton = tertiaryButton
     }
     
+    /// Asks whether a verified address of a known mint becomes its connection address; either way it is remembered.
+    @MainActor
+    init(change: MintConnections.Change, use: @escaping () -> Void, keep: @escaping () -> Void) {
+        self.init(title: String(localized: "\(change.mint.displayName) is already in your wallet"),
+                  description: String(localized: "Use this address for future connections? Your balance and history stay together.")
+                      + "\n\n" + change.address.absoluteString,
+                  primaryButton: AlertButton(title: String(localized: "Use this address"), action: use),
+                  secondaryButton: AlertButton(title: String(localized: "Keep current address"), action: keep))
+    }
+
+    /// Asked before the first onion mint only; accepting once covers every later one.
+    init(torMint add: @escaping () -> Void) {
+        self.init(title: String(localized: "Add a Tor mint?"),
+                  description: String(localized: "This mint can only be reached through Tor. Connections are slower and need a moment to resume each time you return to macadamia."),
+                  primaryButton: AlertButton(title: String(localized: "Add Mint"), action: {
+                      UserDefaults.standard.set(true, forKey: Self.torMintAcceptedKey)
+                      add()
+                  }),
+                  secondaryButton: AlertButton(title: String(localized: "Cancel"), role: .cancel, action: {}))
+    }
+
+    private static let torMintAcceptedKey = "TorMintAccepted"
+
+    static func asksBeforeAdding(_ url: URL) -> Bool {
+        #if APP_EXTENSION
+        return false // The extension cannot use Tor and tells the user to open the app instead.
+        #else
+        return NetworkController.isOnion(url) && !UserDefaults.standard.bool(forKey: torMintAcceptedKey)
+        #endif
+    }
+
     init(with error: Swift.Error) {
         switch error {
+        case let connectionError as MintConnections.Error:
+            self = AlertDetail(title: String(localized: "Could not verify address"), description: connectionError.localizedDescription)
         case let cashuError as CashuError:
             switch cashuError {
             case .networkError:
@@ -48,7 +81,11 @@ struct AlertDetail {
                 
             case .transactionUnbalanced:
                 self = AlertDetail(title: String(localized: "Transaction Unbalanced"), description: String(localized: "The transaction is unbalanced."))
-                
+
+            case .proofsPending, .outputsPending, .duplicateOutputs:
+                self = AlertDetail(title: String(localized: "Try Again"),
+                                   description: String(localized: "The mint is still busy with another request for this ecash. Your funds are safe. Try again in a moment."))
+
             // Add cases for other errors here...
             case .inputError(let message):
                 self = AlertDetail(title: String(localized: "Input Error"), description: message)
@@ -60,7 +97,7 @@ struct AlertDetail {
                 self = AlertDetail(title: String(localized: "Unknown Error"), description: message)
                 
             default:
-                self = AlertDetail(title: String(localized: "Unhandled Error"), description: String(describing: cashuError))
+                self = AlertDetail(title: String(localized: "Unhandled Error"), description: cashuError.localizedDescription)
             }
         case let macadamiaError as macadamiaError:
             switch macadamiaError {

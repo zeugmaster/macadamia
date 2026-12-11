@@ -25,6 +25,7 @@ struct MintManagerView: View {
     @State private var refreshStates = [UUID: RefreshState]()
     
     @State private var newMintURLString = ""
+    @State private var addingTask: Task<Void, Never>?
     @State private var showAlert: Bool = false
     @State private var currentAlert: AlertDetail?
 
@@ -38,7 +39,7 @@ struct MintManagerView: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             if let _ = activeWallet {
                 Form {
                     if !mints.isEmpty {
@@ -104,6 +105,13 @@ struct MintManagerView: View {
                     }
                     .disabled(sortedMintsOfActiveWallet.count < 2)
                     Section {
+                        NavigationLink(value: MintDiscovery.Route()) {
+                            HStack {
+                                Image(systemName: "sparkle.magnifyingglass")
+                                    .imageScale(.small)
+                                Text("Discover Mints")
+                            }
+                        }
                         TextField("Add new Mint URL...", text: $newMintURLString)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled(true)
@@ -111,11 +119,17 @@ struct MintManagerView: View {
                             .onSubmit {
                                 addMint(urlString: newMintURLString)
                             }
+                            .disabled(addingTask != nil)
+                        if addingTask != nil {
+                            HStack {
+                                ProgressView("Checking mint…")
+                                Spacer()
+                                Button("Cancel") { addingTask?.cancel() }
+                            }
+                        }
                     } footer: {
                         Text("""
                              Enter a URL to add a new mint to the wallet, hit Return to save. 
-                             macadamia Wallet is not affiliated with any mint and does not custody user funds. 
-                             You can find a list of mints on [bitcoinmints.com](https://bitcoinmints.com)
                              """)
                     }
                     .onTapGesture(count: 3) {
@@ -126,14 +140,10 @@ struct MintManagerView: View {
                 .refreshable {
                     await refreshAllMints()
                 }
+                // Value links let the stack own the pushed views, so re-renders of this list can't rebuild or pop them.
+                .navigationDestination(for: MintDiscovery.Route.self) { _ in MintDiscovery() }
                 .navigationTitle("Mints")
-                .alert(isPresented: $showAlert) {
-                    Alert(
-                        title: Text(currentAlert?.title ?? "Error"),
-                        message: Text(currentAlert?.alertDescription ?? "An unknown error occurred"),
-                        dismissButton: .default(Text("OK"))
-                    )
-                }
+                .alertView(isPresented: $showAlert, currentAlert: currentAlert)
                 .onAppear {
                     calculateBalanceStrings()
                     reIndex()
@@ -172,7 +182,7 @@ struct MintManagerView: View {
     }
 
     func addMint(urlString: String) {
-        guard let activeWallet else {
+        guard let activeWallet, addingTask == nil else {
             return
         }
         
@@ -181,11 +191,11 @@ struct MintManagerView: View {
             displayAlert(alert: AlertDetail(title: String(localized: "Invalid URL"),
                                             description: String(localized: """
                                                          Please enter a valid URL. \
-                                                         If no protocol is specified, https:// will be used.
+                                                         If no protocol is specified, public addresses use HTTPS and onion addresses use HTTP through Tor.
                                                          """)))
             return
         }
-        
+
         guard !activeWallet.mints.contains(where: { $0.url.matches(url) && $0.hidden == false }) else {
             logger.warning("user tried to add a mint with a url that is already in the list of mints.")
             displayAlert(alert: AlertDetail(title: String(localized: "Duplicate Mint"),
@@ -196,23 +206,40 @@ struct MintManagerView: View {
             return
         }
 
-        Task {
+        if AlertDetail.asksBeforeAdding(url) {
+            displayAlert(alert: AlertDetail(torMint: { addMint(urlString: urlString) }))
+            return
+        }
+
+        addingTask = Task {
+            defer { addingTask = nil }
             do {
-                let sendableMint = try await CashuSwift.loadMint(url: url)
-                try await MainActor.run {
-                    _ = try AppSchemaV1.addMint(sendableMint, to: modelContext)
-                    newMintURLString = ""
-                    MintListBackup.publishCurrentList(for: activeWallet)
+                switch try await MintConnections.prepare(url: url, wallet: activeWallet, in: modelContext) {
+                case .ready: finishAdding()
+                case .change(let change):
+                    displayAlert(alert: AlertDetail(change: change,
+                        use: { apply(change, useNewAddress: true) }, keep: { apply(change, useNewAddress: false) }))
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 logger.error("could not add mint due to error \(error)")
-                DispatchQueue.main.async {
-                    displayAlert(alert: AlertDetail(with: error))
-                }
+                displayAlert(alert: AlertDetail(with: error))
             }
         }
     }
-    
+
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            finishAdding()
+        } catch { displayAlert(alert: AlertDetail(with: error)) }
+    }
+
+    private func finishAdding() {
+        newMintURLString = ""
+        if let activeWallet { MintListBackup.publishCurrentList(for: activeWallet) }
+    }
+
     // fixes wrong indexing
     private func reIndex() {
         var current = 0
@@ -232,18 +259,9 @@ struct MintManagerView: View {
         
         for mint in sortedMintsOfActiveWallet {
             do {
-                let updatedMint = try await CashuSwift.loadMint(url: mint.url)
+                let updatedMint = try await CashuSwift.loadMint(url: mint.url, session: try await NetworkController.shared.session(for: mint.url))
                 
-                // Update keysets, preserving derivation counters
-                for newKeyset in updatedMint.keysets {
-                    if let existingIndex = mint.keysets.firstIndex(where: { $0.keysetID == newKeyset.keysetID }) {
-                        var updated = newKeyset
-                        updated.derivationCounter = mint.keysets[existingIndex].derivationCounter
-                        mint.keysets[existingIndex] = updated
-                    } else {
-                        mint.keysets.append(newKeyset)
-                    }
-                }
+                mint.mergeKeysets(updatedMint.keysets)
                 
                 _ = try await mint.loadInfo(invalidateCache: true)
                 logger.info("successfully refreshed mint: \(mint.url.absoluteString)")
@@ -314,6 +332,7 @@ struct MintInfoRowView: View {
                 Text(mint.nickName ?? mint.url.host(percentEncoded: false) ?? mint.url.absoluteString)
                     .bold()
                     .dynamicTypeSize(.xLarge)
+                    .truncationMode(.middle)
                 if let amountDisplayString {
                     AmountView(text: amountDisplayString)
                         .foregroundStyle(.gray)

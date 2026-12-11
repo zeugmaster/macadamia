@@ -8,7 +8,7 @@ import OSLog
 // MARK: - BIP-321 URI Parser
 
 /// Parses BIP-321 `bitcoin:` URIs and extracts payment instructions.
-/// Prioritizes: cashu payment request (creq) > BOLT11 invoice (lightning) > unsupported.
+/// Prioritizes: cashu payment request (creq) > BOLT11 invoice (lightning) > BOLT12 offer (lno) > unsupported.
 struct BIP321 {
     
     /// Represents the result of parsing a BIP-321 URI.
@@ -65,7 +65,7 @@ struct BIP321 {
     }
     
     /// Resolves a BIP-321 URI to the best supported payment method.
-    /// Priority: creq > lightning (BOLT11) > unsupported.
+    /// Priority: creq > lightning (BOLT11) > lno (BOLT12) > unsupported.
     static func resolve(_ string: String, supportedTypes: [InputView.InputType]) -> InputValidator.ValidationResult {
         guard let parsed = parse(string) else {
             return .invalid(String(localized: "Unsupported Input"))
@@ -81,12 +81,22 @@ struct BIP321 {
             return .valid(InputView.Result(payload: lightning, type: .bolt11Invoice))
         }
         
-        // BOLT12 offers are not yet supported
-        if let lno = parsed.lno, !lno.isEmpty {
-            return .invalid(String(localized: "BOLT12 is not yet supported"))
+        if let lno = parsed.lno, !lno.isEmpty, supportedTypes.contains(.bolt12Offer) {
+            do {
+                let offer = try BOLT12OfferInput(lno)
+                return .valid(InputView.Result(payload: offer.request, type: .bolt12Offer))
+            } catch {
+                return .invalid(error.localizedDescription)
+            }
         }
         
-        // On-chain bitcoin addresses are not supported in this wallet
+        if let address = parsed.address, supportedTypes.contains(.bitcoinAddress) {
+            // The whole link goes along so its amount can prefill the payment.
+            return InputValidator.isBitcoinAddress(address)
+                ? .valid(InputView.Result(payload: string, type: .bitcoinAddress))
+                : .invalid(String(localized: "Invalid Bitcoin address"))
+        }
+        
         if parsed.address != nil {
             return .invalid(String(localized: "On-chain Bitcoin payments are not supported"))
         }
@@ -107,9 +117,9 @@ struct InputValidator {
         let inputLogger = Logger(subsystem: "macadamia", category: "InputValidator")
         inputLogger.info("Validating input (\(string.count) chars): \(string.prefix(120))\(string.count > 120 ? "..." : "")")
         
-        var input = string.removePrefixes(["cashu://", "cashu:", "lightning://", "lightning:"]) // make sure to sort equal prefixes by lenght
-        input = input.replacingOccurrences(of: "+", with: "")
-        input = input.replacingOccurrences(of: " ", with: "")
+        var input = string.trimmingCharacters(in: .whitespacesAndNewlines)
+            .removePrefixes(["cashu://", "cashu:", "lightning://", "lightning:"])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         
         // Check for BIP-321 bitcoin: URI before other type detection
         if BIP321.isBitcoinURI(input) {
@@ -123,6 +133,18 @@ struct InputValidator {
             return result
         }
         
+        // Let the BOLT12 decoder validate continuation separators and mixed case.
+        if input.lowercased().hasPrefix("lno") && supportedTypes.contains(.bolt12Offer) {
+            do {
+                let offer = try BOLT12OfferInput(input)
+                return .valid(InputView.Result(payload: offer.request, type: .bolt12Offer))
+            } catch {
+                return .invalid(error.localizedDescription)
+            }
+        }
+        input = input.replacingOccurrences(of: "+", with: "")
+        input = input.replacingOccurrences(of: " ", with: "")
+
         let type: InputView.InputType
         switch input {
         case _ where input.lowercased().hasPrefix("cashu"):
@@ -142,6 +164,8 @@ struct InputValidator {
             type = .lightningAddress
         case _ where MerchantParser.isMerchantQRCode(input):
             type = .merchantCode
+        case _ where isBitcoinAddress(input):
+            type = .bitcoinAddress
         default:
             if let pubkeyData = try? input.bytes,
                let _ = try? secp256k1.Signing.PublicKey(dataRepresentation: pubkeyData,
@@ -164,6 +188,19 @@ struct InputValidator {
         return .valid(InputView.Result(payload: input, type: type))
     }
     
+    /// Shape check only: the mint validates the address and its network when it quotes.
+    static func isBitcoinAddress(_ string: String) -> Bool {
+        let lowered = string.lowercased()
+        if let hrp = ["bc1", "tb1", "bcrt1"].first(where: { lowered.hasPrefix($0) }) {
+            // Bech32: one case throughout, 32-character alphabet after the separator.
+            guard string == lowered || string == string.uppercased(), (26...90).contains(string.count) else { return false }
+            return lowered.dropFirst(hrp.count).allSatisfy { "qpzry9x8gf2tvdw0s3jn54khce6mua7l".contains($0) }
+        }
+        // Base58: legacy and script addresses on mainnet (1, 3) and testnet (m, n, 2).
+        guard let first = string.first, "13mn2".contains(first), (26...35).contains(string.count) else { return false }
+        return string.allSatisfy { "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".contains($0) }
+    }
+    
     private static func isLightningAddress(_ string: String) -> Bool {
         let components = string.split(separator: "@")
         guard components.count == 2 else { return false }
@@ -181,7 +218,7 @@ struct InputView: View {
     }
     
     enum InputType: Hashable {
-        case bolt11Invoice, bolt12Offer, token, creq, publicKey, lnurlPay, lightningAddress, merchantCode
+        case bolt11Invoice, bolt12Offer, token, creq, publicKey, lnurlPay, lightningAddress, merchantCode, bitcoinAddress
     }
     
     private let invalidScanRetryDelay = 3.0
@@ -307,7 +344,7 @@ struct InputView: View {
 }
 
 struct SupportedTypeIndicator: View {
-    let allTypes: [InputView.InputType] = [.bolt11Invoice, .bolt12Offer, .creq, .publicKey, .token, .lnurlPay, .lightningAddress, .merchantCode]
+    let allTypes: [InputView.InputType] = [.bolt11Invoice, .bolt12Offer, .creq, .publicKey, .token, .lnurlPay, .lightningAddress, .merchantCode, .bitcoinAddress]
     let supportedTypes: [InputView.InputType]
     
     var prioritized: [InputView.InputType] {
@@ -327,6 +364,7 @@ struct SupportedTypeIndicator: View {
             case .lnurlPay:          label = String(localized: "LNURL-pay")
             case .lightningAddress:  label = String(localized: "Lightning Address")
             case .merchantCode:      label = String(localized: "Merchant QR")
+            case .bitcoinAddress:    label = String(localized: "Bitcoin Address")
         }
         return label
     }

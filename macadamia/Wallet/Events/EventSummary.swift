@@ -34,6 +34,18 @@ struct MintEventSummary: View {
                 if let text = event.mintQuote?.request {
                     CopyableRow(label: "Bolt11 Invoice", value: text)
                         .foregroundStyle(.secondary)
+                } else if let genericQuote = event.genericMintQuote {
+                    CopyableRow(label: String(localized: "Payment Request"), value: genericQuote.request)
+                        .foregroundStyle(.secondary)
+                    if genericQuote.method.kind == .onchain {
+                        NavigationLink {
+                            OnchainTransaction(address: genericQuote.request, settled: true, quoteID: genericQuote.quote)
+                                .navigationTitle("Transaction")
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Label("View Transaction", systemImage: "cube")
+                        }
+                    }
                 }
             }
             
@@ -59,7 +71,7 @@ struct MintEventSummary: View {
                 }
                 
                 if showDetails {
-                    CopyableRow(label: "Quote ID", value: event.mintQuote?.quote ?? "nil")
+                    CopyableRow(label: "Quote ID", value: event.mintQuote?.quote ?? event.genericMintQuote?.quote ?? "nil")
                 }
             }
         }
@@ -74,9 +86,24 @@ struct MeltEventSummary: View {
     var totalAmount: Int {
         events.compactMap { $0.amount }.reduce(0, +)
     }
+
+    // nil when no part carries the field (rows from before it existed)
+    var totalInputFee: Int? {
+        let fees = events.compactMap(\.inputFee)
+        return fees.isEmpty ? nil : fees.reduce(0, +)
+    }
+
+    var totalPaymentFee: Int? {
+        let fees = events.compactMap(\.paymentFee)
+        return fees.isEmpty ? nil : fees.reduce(0, +)
+    }
     
     var isMultiPath: Bool {
         events.count > 1
+    }
+
+    private var onchainQuote: CashuSwift.Onchain.MeltQuote? {
+        events.first?.onchainMeltQuote
     }
     
     var body: some View {
@@ -92,6 +119,30 @@ struct MeltEventSummary: View {
                     Text("Total Amount")
                     Spacer()
                     AmountView(amount: totalAmount, unit: events.first?.currencyUnit ?? .sat)
+                }
+
+                if let totalInputFee {
+                    HStack {
+                        Text("Input Fee")
+                        Spacer()
+                        AmountView(amount: totalInputFee, unit: events.first?.currencyUnit ?? .sat)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+
+                if let totalPaymentFee {
+                    HStack {
+                        if events.first?.lightningMeltQuote != nil {
+                            Text("Lightning Fee")
+                        } else if onchainQuote != nil {
+                            Text("Mining Fee")
+                        } else {
+                            Text("Payment Fee")
+                        }
+                        Spacer()
+                        AmountView(amount: totalPaymentFee, unit: events.first?.currencyUnit ?? .sat)
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 
                 HStack {
@@ -113,6 +164,17 @@ struct MeltEventSummary: View {
                         Spacer()
                         Text("\(events.count)")
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                if let onchainQuote {
+                    NavigationLink {
+                        OnchainTransaction(address: onchainQuote.request, settled: true, quoteID: onchainQuote.quote,
+                                           txid: onchainQuote.transactionID)
+                            .navigationTitle("Transaction")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("View Transaction", systemImage: "cube")
                     }
                 }
             }
@@ -158,7 +220,12 @@ struct MeltEventSummary: View {
                 
                 if showDetails {
                     ForEach(events) { event in
-                        CopyableRow(label: (event.mints?.first?.displayName ?? "nil") + " - Quote ID", value: event.bolt11MeltQuote?.quote ?? "nil")
+                        CopyableRow(label: (event.mints?.first?.displayName ?? "nil") + " - Quote ID",
+                                    value: event.bolt11MeltQuote?.quote ?? event.genericMeltQuote?.quote ?? "nil")
+                    }
+                    if let quote = events.first?.lightningMeltQuote, quote.method == .bolt12,
+                       let offer = quote.request {
+                        CopyableRow(label: "Offer", value: offer)
                     }
                     CopyableRow(label: "Preimage", value: events.first?.preImage ?? "nil")
                 }
@@ -172,6 +239,9 @@ struct MeltEventSummary: View {
 struct SendEventView: View {
     var event: Event
     
+    @Environment(\.modelContext) private var modelContext
+    @State private var recovering = false
+    @State private var recoveryError: String?
     @State private var tokenState: TokenState = .unknown
     
     enum TokenState {
@@ -181,6 +251,7 @@ struct SendEventView: View {
     }
     
     var token: CashuSwift.Token? {
+        guard event.sendContextData == nil else { return nil }
         if let token = event.token { return token }
         
         if let proofs = event.proofs,
@@ -191,7 +262,7 @@ struct SendEventView: View {
             // NUT-01 mandates lowercase unit codes on the wire. Our
             // `currencyCode` returns uppercase for fiat (for display), so
             // lowercase it here when feeding the token wire format.
-            return CashuSwift.Token(proofs: [mints.first!.url.absoluteString: proofs],
+            return CashuSwift.Token(proofs: [mints.first!.publicURL.absoluteString: proofs],
                                     unit: event.currencyUnit.currencyCode.lowercased(),
                                     memo: event.memo)
         }
@@ -220,7 +291,30 @@ struct SendEventView: View {
                         Text(memo)
                     }
                 }
-                if let proofs = event.proofs {
+                if let fee = event.inputFee {
+                    HStack {
+                        Text("Swap Fee: ")
+                        Spacer()
+                        AmountView(amount: fee, unit: event.currencyUnit)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+                if event.sendContextData != nil {
+                    Text("This send is awaiting confirmation. Its funds remain reserved.")
+                        .foregroundStyle(.secondary)
+                    Button("Recover send") {
+                        Task {
+                            recovering = true
+                            defer { recovering = false }
+                            do {
+                                _ = try await AppSchemaV1.recoverSend(event: event, modelContext: modelContext)
+                                recoveryError = nil
+                            } catch { recoveryError = error.localizedDescription }
+                        }
+                    }
+                    .disabled(recovering)
+                    if recovering { ProgressView() }
+                } else if let proofs = event.proofs, !proofs.isEmpty {
                         switch tokenState {
                         case .unknown:
                             Button {
@@ -248,6 +342,9 @@ struct SendEventView: View {
                     }
             }
             
+            if let recoveryError {
+                Text(recoveryError).foregroundStyle(.secondary)
+            }
             if let token {
                 TokenShareView(token: token)
             }
@@ -256,14 +353,15 @@ struct SendEventView: View {
     
     private func checkTokenState(with proofs:[Proof]) {
         
+        // Check through the mint's chosen connection, not the public address written into the token.
         guard let proofs = token?.proofsByMint.first?.value,
               let mintURLString = token?.proofsByMint.first?.key,
-              let url = URL(string: mintURLString) else {
+              let url = event.mints?.first?.url ?? URL(string: mintURLString) else {
             return
         }
         
         Task {
-            let result = try await CashuSwift.check(proofs, url: url)
+            let result = try await CashuSwift.check(proofs, url: url, session: try await NetworkController.shared.session(for: url))
             await MainActor.run {
                 withAnimation {
                     if result.allSatisfy({ $0 == CashuSwift.Proof.ProofState.unspent }) {
@@ -297,6 +395,14 @@ struct ReceiveEventSummary: View {
                 Spacer()
                 Text(event.currencyUnit.currencyCode)
             }
+            if let fee = event.inputFee {
+                HStack {
+                    Text("Swap Fee: ")
+                    Spacer()
+                    AmountView(amount: fee, unit: event.currencyUnit)
+                }
+                .foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -323,8 +429,8 @@ struct TransferEventSummary: View {
     var body: some View {
         List {
             Section {
-                TransferMintLabel(from: event.mints?[0].displayName ?? "Not found",
-                                  to: event.mints?[1].displayName ?? "Not found")
+                TransferMintLabel(from: event.transferMints?.from.displayName ?? "Not found",
+                                  to: event.transferMints?.to.displayName ?? "Not found")
             } header: {
                 Text("Mints")
             }
