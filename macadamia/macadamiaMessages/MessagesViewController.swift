@@ -32,10 +32,14 @@ class MessagesViewController: MSMessagesAppViewController {
     }
     
     private func setupView() {
-        let hostingController = UIHostingController(rootView: 
-            MessageMintList(vc: self)
-                .modelContainer(modelContainer)
-        )
+        let hostingController = UIHostingController(rootView: Group {
+            if let error = DatabaseManager.shared.loadError {
+                DatabaseErrorView(error: error)
+            } else {
+                MessageMintList(vc: self)
+                    .modelContainer(modelContainer)
+            }
+        })
         
         addChild(hostingController)
         hostingController.view.frame = view.bounds

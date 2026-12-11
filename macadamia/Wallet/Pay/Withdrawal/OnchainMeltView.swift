@@ -249,7 +249,7 @@ struct OnchainMeltView: View {
                 HStack {
                     Text("Total")
                     Spacer()
-                    AmountView(amount: quote.amount + selectedFee.feeReserve, unit: .sat)
+                    AmountView(amount: quote.amount.saturatingAdd(selectedFee.feeReserve), unit: .sat)
                         .monospaced()
                 }
                 .fontWeight(.semibold)
@@ -314,7 +314,7 @@ struct OnchainMeltView: View {
 
     private func pay() {
         guard !actionDisabled, let quote, let selectedFee, let selectedMint, let wallet = wallets.first else { return }
-        guard let selection = selectedMint.select(amount: quote.amount + selectedFee.feeReserve, unit: .sat) else {
+        guard let selection = selectedMint.select(amount: quote.amount.saturatingAdd(selectedFee.feeReserve), unit: .sat) else {
             show(AlertDetail(title: String(localized: "Insufficient Funds 💰"),
                              description: String(localized: "The wallet was unable to collect enough ecash for this transaction.")))
             return
@@ -451,7 +451,7 @@ struct OnchainMeltView: View {
                                    amount: result.quote.amount, longDescription: "", mints: [mint], change: change,
                                    genericQuote: settled)
         melt.inputFee = context.inputFee
-        melt.paymentFee = max(0, inputs.sum - result.quote.amount - context.inputFee - change.sum)
+        melt.paymentFee = max(0, inputs.sum.saturatingSubtract(result.quote.amount).saturatingSubtract(context.inputFee).saturatingSubtract(change.sum))
         modelContext.insert(melt)
         do {
             try modelContext.save()

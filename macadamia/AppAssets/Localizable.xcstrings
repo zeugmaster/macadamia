@@ -20543,6 +20543,76 @@
         }
       }
     },
+    "macadamia could not open its database. Your data has not been changed. Restart the app, and if this keeps happening, check for an update." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر على macadamia فتح قاعدة البيانات الخاصة به. لم يتم تغيير بياناتك. أعد تشغيل التطبيق، وإذا استمر ذلك، فتحقق من وجود تحديث."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia তার ডেটাবেস খুলতে পারেনি। আপনার ডেটা পরিবর্তন করা হয়নি। অ্যাপটি আবার চালু করুন, এবং এটি চলতে থাকলে আপডেট আছে কিনা দেখুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia konnte seine Datenbank nicht öffnen. Deine Daten wurden nicht verändert. Starte die App neu und suche nach einem Update, falls das weiter passiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia no pudo abrir su base de datos. Tus datos no se han modificado. Reinicia la app y, si sigue ocurriendo, busca una actualización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia n'a pas pu ouvrir sa base de données. Tes données n'ont pas été modifiées. Redémarre l'app et, si le problème persiste, cherche une mise à jour."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia अपना डेटाबेस नहीं खोल सका। आपका डेटा नहीं बदला गया है। ऐप को फिर से शुरू करें, और अगर ऐसा होता रहे तो अपडेट की जाँच करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamiaはデータベースを開けませんでした。データは変更されていません。アプリを再起動し、それでも続く場合はアップデートを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia가 데이터베이스를 열 수 없습니다. 데이터는 변경되지 않았습니다. 앱을 다시 시작하고, 계속 발생하면 업데이트를 확인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macadamia não conseguiu abrir o banco de dados. Seus dados não foram alterados. Reinicie o app e, se isso continuar acontecendo, procure uma atualização."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia не удалось открыть базу данных. Твои данные не изменены. Перезапусти приложение, а если это повторяется, проверь наличие обновления."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia veritabanını açamadı. Verilerin değiştirilmedi. Uygulamayı yeniden başlat; bu tekrar ederse bir güncelleme olup olmadığını kontrol et."
+          }
+        }
+      }
+    },
     "macadamia no longer supports tokens that contain ecash from multiple mints. Please use separate tokens and the seed phrase for restoring ecash." : {
       "localizations" : {
         "ar" : {
@@ -49929,6 +49999,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cüzdan"
+          }
+        }
+      }
+    },
+    "Wallet data unavailable" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بيانات المحفظة غير متاحة"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet ডেটা উপলব্ধ নয়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet-Daten nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos del Wallet no disponibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données du Wallet indisponibles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet डेटा उपलब्ध नहीं है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウォレットデータを利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지갑 데이터를 사용할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados do Wallet indisponíveis"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные кошелька недоступны"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cüzdan verileri kullanılamıyor"
           }
         }
       }

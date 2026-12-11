@@ -127,7 +127,12 @@ final class SwapManager: ObservableObject {
                 }
 
                 let inputFee = try CashuSwift.calculateFee(for: proofs, of: fromMint)
-                let swapAmount = tokenSum - dummyMeltQuote.feeReserve - inputFee
+                // Both fees come from mints; a value the token cannot cover must not reach the arithmetic.
+                let fees = dummyMeltQuote.feeReserve.saturatingAdd(inputFee)
+                guard dummyMeltQuote.feeReserve >= 0, inputFee >= 0, fees < tokenSum else {
+                    throw CashuError.insufficientInputs("Fees exceed the token amount.")
+                }
+                let swapAmount = tokenSum - fees
 
                 try await MainActor.run  {
                     swapLogger.debug("attempting swap from token with total amount \(tokenSum) and swapAmount \(swapAmount)")
@@ -164,9 +169,9 @@ final class SwapManager: ObservableObject {
                                                                              from: source, session: try await NetworkController.shared.session(for: source.url))
 
                 await MainActor.run {
-                    guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
+                    guard let selection = fromMint.select(amount: amount.saturatingAdd(meltQuote.feeReserve),
                                                           unit: .sat) else {
-                        swapLogger.error("Insufficient inputs for swap: need \(amount + meltQuote.feeReserve) sat from \(fromMint.url)")
+                        swapLogger.error("Insufficient inputs for swap: need \(amount.saturatingAdd(meltQuote.feeReserve)) sat from \(fromMint.url)")
                         setCurrentSwapState(.fail(CashuError.insufficientInputs("")))
                         return
                     }
@@ -592,145 +597,6 @@ final class SwapManager: ObservableObject {
     }
 }
 
-// MARK: Swap Service can not yet be used because using model contexts on non-main actors causes inconsistent state on the main context that can not be easily and cleanly resolved
-@MainActor
-final class SwapService {
-
-    enum State {
-        case preparing, melting, minting, success
-        case fail(Error)
-    }
-
-    let modelContext: ModelContext
-
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-    }
-
-    private var activeWallet: Wallet? {
-        try? modelContext.fetch(FetchDescriptor<Wallet>()).first(where: { $0.active == true })
-    }
-
-    func swap(from: PersistentIdentifier,
-              to: PersistentIdentifier,
-              amount: Int) -> AsyncStream<State> {
-
-        AsyncStream { continuation in
-            Task {
-                continuation.yield(.preparing)
-                do {
-                    guard let fromMint:Mint = modelContext.model(for: from) as? Mint,
-                          let toMint:Mint = modelContext.model(for: to) as? Mint else {
-                        throw macadamiaError.databaseError("Unable to fetch data models by persistent identifier.")
-                    }
-
-                    guard let activeWallet else {
-                        throw macadamiaError.databaseError("Unable to find active wallet.")
-                    }
-
-                    let sourceURL = fromMint.url
-                    let destinationURL = toMint.url
-
-                    let mintQuoteRequest = CashuSwift.Bolt11.MintQuoteRequest(unit: Unit.sat.currencyCode,
-                                                                              amount: amount)
-                    let mintQuote = try await CashuSwift.Bolt11.requestMintQuote(mintQuoteRequest,
-                                                                                 from: CashuSwift.Mint(url: destinationURL, keysets: toMint.keysets), session: try await NetworkController.shared.session(for: destinationURL))
-
-                    let meltQuoteRequest = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
-                                                                              request: mintQuote.request,
-                                                                              options: nil)
-                    let meltQuote = try await CashuSwift.Bolt11.requestMeltQuote(meltQuoteRequest,
-                                                                                 from: CashuSwift.Mint(url: sourceURL, keysets: fromMint.keysets), session: try await NetworkController.shared.session(for: sourceURL))
-
-                    continuation.yield(.melting)
-                    guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
-                                                          unit: .sat) else {
-                        fatalError()
-                    }
-
-                    swapLogger.debug("sum of selected proofs: \(selection.selected.sum), target amount + fee reserve: \(amount+meltQuote.feeReserve)")
-
-                    // create blank output set
-                    let blankOutputs = try CashuSwift.generateBlankOutputs(quote: meltQuote,
-                                                                           proofs: selection.selected,
-                                                                           mint: fromMint,
-                                                                           unit: Unit.sat.currencyCode,
-                                                                           seed: activeWallet.seed)
-
-                    if let keysetID = blankOutputs.outputs.first?.id, blankOutputs.outputs.count > 0 {
-                        swapLogger.debug("increasing derivation counter for keyset \(keysetID) by \(blankOutputs.outputs.count)")
-                        fromMint.increaseDerivationCounterForKeysetWithID(keysetID, by: blankOutputs.outputs.count)
-                    } else {
-                        swapLogger.error("\(blankOutputs.outputs.count) blank outputs where created but no keyset ID could be determined for counter increase.")
-                    }
-
-                    let pendingMeltEvent = Event.pendingMeltEvent(unit: .sat,
-                                                                  shortDescription: "Pending Payment",
-                                                                  visible: true,
-                                                                  wallet: activeWallet,
-                                                                  quote: meltQuote,
-                                                                  amount: amount,
-                                                                  expiration: meltQuote.expiry.map({ Date(timeIntervalSince1970: TimeInterval($0)) }),
-                                                                  mints: [fromMint],
-                                                                  proofs: selection.selected,
-                                                                  groupingID: nil)
-
-                    pendingMeltEvent.blankOutputs = BlankOutputSet(tuple: blankOutputs)
-                    selection.selected.setState(.pending)
-
-                    modelContext.insert(pendingMeltEvent)
-                    try modelContext.save()
-
-                    let meltResult = try await CashuSwift.Bolt11.melt(quote: meltQuote,
-                                                                      from: CashuSwift.Mint(url: sourceURL, keysets: fromMint.keysets),
-                                                                      proofs: selection.selected.sendable(),
-                                                                      blankOutputs: blankOutputs, session: try await NetworkController.shared.session(for: sourceURL))
-                    selection.selected.setState(.spent)
-
-                    let meltEvent = Event.meltEvent(unit: .sat,
-                                                    shortDescription: "Payment",
-                                                    wallet: activeWallet,
-                                                    amount: amount,
-                                                    longDescription: "",
-                                                    mints: [fromMint],
-                                                    meltQuote: meltQuote)
-
-                    modelContext.insert(meltEvent)
-                    pendingMeltEvent.visible = false
-                    try modelContext.save()
-
-                    if let change = meltResult.change {
-                        try fromMint.addProofs(change, to: modelContext, increaseDerivationCounter: false)
-                    }
-
-                    continuation.yield(.minting)
-                    let mintResult = try await CashuSwift.Bolt11.mint(quote: mintQuote,
-                                                                      from: CashuSwift.Mint(url: destinationURL, keysets: toMint.keysets),
-                                                                      seed: activeWallet.seed, session: try await NetworkController.shared.session(for: destinationURL))
-
-                    try toMint.addProofs(mintResult.proofs, to: modelContext)
-
-                    let mintEvent = Event.mintEvent(unit: .sat,
-                                                    shortDescription: "Ecash created",
-                                                    wallet: activeWallet,
-                                                    quote: mintQuote,
-                                                    mint: toMint,
-                                                    amount: amount)
-
-                    modelContext.insert(mintEvent)
-                    try modelContext.save()
-
-                    continuation.yield(.success)
-                    continuation.finish()
-                } catch {
-                    continuation.yield(.fail(error))
-                }
-            }
-        }
-    }
-}
-
-
 // MARK: - Inline Swap Manager (with inlined operations from getQuote, issue, and melt)
 @MainActor
 final class InlineSwapManager: ObservableObject {
@@ -783,7 +649,12 @@ final class InlineSwapManager: ObservableObject {
                 }
 
                 let inputFee = try CashuSwift.calculateFee(for: proofs, of: fromMint)
-                let swapAmount = tokenSum - dummyMeltQuote.feeReserve - inputFee
+                // Both fees come from mints; a value the token cannot cover must not reach the arithmetic.
+                let fees = dummyMeltQuote.feeReserve.saturatingAdd(inputFee)
+                guard dummyMeltQuote.feeReserve >= 0, inputFee >= 0, fees < tokenSum else {
+                    throw CashuError.insufficientInputs("Fees exceed the token amount.")
+                }
+                let swapAmount = tokenSum - fees
 
                 try await MainActor.run  {
                     swapLogger.debug("attempting swap from token with total amount \(tokenSum) and swapAmount \(swapAmount)")
@@ -819,7 +690,7 @@ final class InlineSwapManager: ObservableObject {
                                                                              from: source, session: try await NetworkController.shared.session(for: source.url))
 
                 await MainActor.run {
-                    guard let selection = fromMint.select(amount: amount + meltQuote.feeReserve,
+                    guard let selection = fromMint.select(amount: amount.saturatingAdd(meltQuote.feeReserve),
                                                           unit: .sat) else {
                         updateHandler(.fail(error: CashuError.insufficientInputs("")))
                         return

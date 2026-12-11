@@ -36,7 +36,7 @@ struct DiscoveredMint: Identifiable, Hashable, Sendable {
 
         /// Counts mint-caused failures only; the auditor's own errors (like an empty test wallet) are excluded.
         var successRate: Double? {
-            successes + errors > 0 ? Double(successes) / Double(successes + errors) : nil
+            successes + errors > 0 ? Double(successes) / (Double(successes) + Double(errors)) : nil
         }
     }
 
@@ -62,7 +62,7 @@ struct DiscoveredMint: Identifiable, Hashable, Sendable {
     var score: Double {
         var rating = 3.0
         if let reviews, let average = reviews.average {
-            rating = (average * Double(reviews.count) + 6) / Double(reviews.count + 2)
+            rating = (average * Double(reviews.count) + 6) / (Double(reviews.count) + 2)
         }
         return rating / 5 * (audit?.successRate ?? 0.9)
     }
@@ -198,7 +198,7 @@ enum MintDirectory {
         return entries.compactMap { entry in
             var mint = DiscoveredMint(url: entry.url, name: entry.name, info: entry.info)
             mint?.audit = .init(host: host, id: entry.id, healthy: entry.state != "ERROR",
-                                successes: entry.nMints + entry.nMelts, errors: entry.nErrors)
+                                successes: entry.nMints.saturatingAdd(entry.nMelts), errors: entry.nErrors)
             return mint
         }
     }
@@ -466,7 +466,7 @@ struct MintIcon: View {
         .task(id: "\(url?.absoluteString ?? "")-\(network.torOnly)") {
             image = nil
             guard let url, let (data, _) = try? await network.data(from: url), !Task.isCancelled else { return }
-            image = UIImage(data: data)
+            image = UIImage(downsampling: data)
         }
         .frame(width: size, height: size)
         .clipShape(Circle())

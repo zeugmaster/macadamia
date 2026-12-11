@@ -101,9 +101,9 @@ struct ProofListView: View {
                             let result = try await CashuSwift.check(mintProofs.sendable(), url: mint.url, session: try await NetworkController.shared.session(for: mint.url))
                             await MainActor.run {
                                 var dict = [String : CashuSwift.Proof.ProofState]()
-                                for (i, p) in mintProofs.enumerated() {
-                                    dict[p.C] = result[i]
-//                                    print("e: \(p.dleq?.e ?? "") has state: \(p.state) remote is: \(result[i])")
+                                // The mint may answer with fewer states than proofs; zip never reads past either.
+                                for (p, state) in zip(mintProofs, result) {
+                                    dict[p.C] = state
                                 }
                                 remoteStates = dict
                             }

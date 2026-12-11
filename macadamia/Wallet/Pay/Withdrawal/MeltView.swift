@@ -451,7 +451,7 @@ struct MeltView: View {
             // change counts as 0: that is what actually left the wallet.
             let inputs = pendingMeltEvents.first(where: { $0.mints?.first?.matches(result.mint) == true })?.proofs ?? []
             completed.inputFee = inputs.inputFee
-            completed.paymentFee = max(0, inputs.sum - result.quote.amount - inputs.inputFee - result.change.sum)
+            completed.paymentFee = max(0, inputs.sum.saturatingSubtract(result.quote.amount).saturatingSubtract(inputs.inputFee).saturatingSubtract(result.change.sum))
             events.append(completed)
         }
 
@@ -736,7 +736,7 @@ struct GenericMeltView: View {
               let quote, let selectedMint, let selectedOption, let activeWallet,
               pendingMeltEvent == nil else { return }
 
-        guard let selection = selectedMint.select(amount: quote.amount + quote.feeReserve,
+        guard let selection = selectedMint.select(amount: quote.amount.saturatingAdd(quote.feeReserve),
                                                   unit: selectedOption.unit) else {
             displayAlert(alert: AlertDetail(title: String(localized: "Proof Selection Error"),
                                             description: String(localized: "The wallet was not able to pick ecash proofs from mint \(selectedMint.displayName).")))
@@ -922,7 +922,7 @@ struct GenericMeltView: View {
                                     genericQuote: finalQuote)
         let inputs = pendingMeltEvent.proofs ?? []
         event.inputFee = inputs.inputFee
-        event.paymentFee = max(0, inputs.sum - result.quote.amount - inputs.inputFee - (result.change ?? []).sum)
+        event.paymentFee = max(0, inputs.sum.saturatingSubtract(result.quote.amount).saturatingSubtract(inputs.inputFee).saturatingSubtract((result.change ?? []).sum))
         modelContext.insert(event)
         try? modelContext.save()
 

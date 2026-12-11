@@ -167,3 +167,18 @@ extension View {
         modifier(AlertViewModifier(isPresented: isPresented, currentAlert: currentAlert))
     }
 }
+
+/// Shown instead of the wallet when the database cannot be opened. Nothing may run against the
+/// in-memory stand-in store: ecash redeemed into it would be lost when the app quits.
+struct DatabaseErrorView: View {
+    let error: Error
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Wallet data unavailable", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text("macadamia could not open its database. Your data has not been changed. Restart the app, and if this keeps happening, check for an update.")
+            + Text(verbatim: "\n\n\(error.localizedDescription)")
+        }
+    }
+}

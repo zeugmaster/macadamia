@@ -373,7 +373,7 @@ struct OnchainTransaction: View {
         }
         let (data, _) = try await network.data(for: URLRequest(url: api.appending(path: "address/\(address)/txs")))
         let funding = try JSONDecoder().decode([Tx].self, from: data).compactMap { tx -> (tx: Tx, amount: Int)? in
-            let paid = tx.vout.filter { $0.scriptpubkey_address?.lowercased() == address.lowercased() }.map(\.value).reduce(0, +)
+            let paid = tx.vout.filter { $0.scriptpubkey_address?.lowercased() == address.lowercased() }.saturatingSum(\.value)
             return paid > 0 ? (tx, paid) : nil
         }
         guard !funding.isEmpty else { return [] }
@@ -384,7 +384,7 @@ struct OnchainTransaction: View {
         return funding.map { tx, amount in
             // max(1): the tip can lag a block the explorer already indexed
             TransactionState(txid: tx.txid,
-                             block: tx.status.block_height.map { .confirmations(max(1, tip - $0 + 1)) } ?? .mempool,
+                             block: tx.status.block_height.map { .confirmations(max(1, tip.saturatingSubtract($0).saturatingAdd(1))) } ?? .mempool,
                              amount: amount, fee: tx.fee, explorer: api)
         }
     }

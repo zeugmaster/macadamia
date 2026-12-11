@@ -254,7 +254,7 @@ extension CashuSwift.Generic.MintQuote {
     var amountPaid: Int? {
         switch raw["amount_paid"] {
         case .integer(let value): return Int(value)
-        case .double(let value): return Int(value)
+        case .double(let value): return Int(exactly: value.rounded(.towardZero)) // nil for NaN, infinity, out of range
         default: return nil
         }
     }
@@ -262,7 +262,7 @@ extension CashuSwift.Generic.MintQuote {
     var amountIssued: Int? {
         switch raw["amount_issued"] {
         case .integer(let value): return Int(value)
-        case .double(let value): return Int(value)
+        case .double(let value): return Int(exactly: value.rounded(.towardZero)) // nil for NaN, infinity, out of range
         default: return nil
         }
     }

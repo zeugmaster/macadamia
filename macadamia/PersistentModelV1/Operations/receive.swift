@@ -32,7 +32,7 @@ extension AppSchemaV1 {
                                        memo: token.memo,
                                        mint: mint,
                                        redeemed: true)
-        event.inputFee = token.sum() - proofs.sum
+        event.inputFee = token.sum().saturatingSubtract(proofs.sum)
         modelContext.insert(event)
         try modelContext.save()
         return event

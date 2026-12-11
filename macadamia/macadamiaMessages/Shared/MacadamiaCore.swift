@@ -61,7 +61,7 @@ extension AppSchemaV1.Mint {
 // MARK: - Array Extensions
 extension Array where Element == AppSchemaV1.Proof {
     var sum: Int {
-        return self.reduce(0) { $0 + $1.amount }
+        saturatingSum(\.amount)
     }
 }
 

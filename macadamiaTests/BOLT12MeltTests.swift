@@ -42,7 +42,8 @@ final class BOLT12MeltTests: XCTestCase {
                                            NostrKeypair.self, NostrMessage.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let wallet = Wallet(mnemonic: "test", seed: "test")
-        let keyset = try JSONDecoder().decode(CashuSwift.Keyset.self, from: Data(#"{"id":"009a1f293253e41e","unit":"sat","active":true,"keys":{},"derivationCounter":0}"#.utf8))
+        // Proofs carry their keyset's fee; selection reads it from the keyset, as the melt does.
+        let keyset = try JSONDecoder().decode(CashuSwift.Keyset.self, from: Data(#"{"id":"009a1f293253e41e","unit":"sat","active":true,"keys":{},"derivationCounter":0,"input_fee_ppk":\#(inputFee)}"#.utf8))
         let mint = Mint(url: url ?? URL(string: "https://unused.invalid")!, keysets: [keyset])
         mint.wallet = wallet
         container.mainContext.insert(wallet)
