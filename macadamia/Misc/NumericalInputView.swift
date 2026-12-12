@@ -167,15 +167,15 @@ struct NumericalInputView: View {
     private func fromBTC(_ btc: Double, to unit: Currency.Unit) -> Int? {
         switch unit {
         case .sat:
-            return Int(round(btc * 100_000_000.0))
+            return Int(saturating: (btc * 100_000_000.0).rounded())
         case .msat:
-            return Int(round(btc * 100_000_000_000.0))
+            return Int(saturating: (btc * 100_000_000_000.0).rounded())
         default:
             guard unit.kind == .fiat,
                   let rates = exchangeRates,
                   let rate = rates.rate(for: unit) else { return nil }
             let major = btc * rate
-            return Int(round(major * pow(10.0, Double(unit.minorUnit))))
+            return Int(saturating: (major * pow(10.0, Double(unit.minorUnit))).rounded())
         }
     }
 
@@ -204,7 +204,7 @@ struct NumericalInputView: View {
             return Int(normalized)
         }
         guard let major = Double(normalized) else { return nil }
-        return Int(round(major * pow(10.0, Double(digits))))
+        return Int(saturating: (major * pow(10.0, Double(digits))).rounded())
     }
 
     // MARK: - Validation and output

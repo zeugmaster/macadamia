@@ -239,6 +239,9 @@ struct MeltEventSummary: View {
 struct SendEventView: View {
     var event: Event
     
+    @Environment(\.modelContext) private var modelContext
+    @State private var recovering = false
+    @State private var recoveryError: String?
     @State private var tokenState: TokenState = .unknown
     
     enum TokenState {
@@ -248,6 +251,7 @@ struct SendEventView: View {
     }
     
     var token: CashuSwift.Token? {
+        guard event.sendContextData == nil else { return nil }
         if let token = event.token { return token }
         
         if let proofs = event.proofs,
@@ -258,7 +262,7 @@ struct SendEventView: View {
             // NUT-01 mandates lowercase unit codes on the wire. Our
             // `currencyCode` returns uppercase for fiat (for display), so
             // lowercase it here when feeding the token wire format.
-            return CashuSwift.Token(proofs: [mints.first!.url.absoluteString: proofs],
+            return CashuSwift.Token(proofs: [mints.first!.publicURL.absoluteString: proofs],
                                     unit: event.currencyUnit.currencyCode.lowercased(),
                                     memo: event.memo)
         }
@@ -295,7 +299,22 @@ struct SendEventView: View {
                     }
                     .foregroundStyle(.secondary)
                 }
-                if let proofs = event.proofs {
+                if event.sendContextData != nil {
+                    Text("This send is awaiting confirmation. Its funds remain reserved.")
+                        .foregroundStyle(.secondary)
+                    Button("Recover send") {
+                        Task {
+                            recovering = true
+                            defer { recovering = false }
+                            do {
+                                _ = try await AppSchemaV1.recoverSend(event: event, modelContext: modelContext)
+                                recoveryError = nil
+                            } catch { recoveryError = error.localizedDescription }
+                        }
+                    }
+                    .disabled(recovering)
+                    if recovering { ProgressView() }
+                } else if let proofs = event.proofs, !proofs.isEmpty {
                         switch tokenState {
                         case .unknown:
                             Button {
@@ -323,6 +342,9 @@ struct SendEventView: View {
                     }
             }
             
+            if let recoveryError {
+                Text(recoveryError).foregroundStyle(.secondary)
+            }
             if let token {
                 TokenShareView(token: token)
             }
@@ -331,14 +353,15 @@ struct SendEventView: View {
     
     private func checkTokenState(with proofs:[Proof]) {
         
+        // Check through the mint's chosen connection, not the public address written into the token.
         guard let proofs = token?.proofsByMint.first?.value,
               let mintURLString = token?.proofsByMint.first?.key,
-              let url = URL(string: mintURLString) else {
+              let url = event.mints?.first?.url ?? URL(string: mintURLString) else {
             return
         }
         
         Task {
-            let result = try await CashuSwift.check(proofs, url: url)
+            let result = try await CashuSwift.check(proofs, url: url, session: try await NetworkController.shared.session(for: url))
             await MainActor.run {
                 withAnimation {
                     if result.allSatisfy({ $0 == CashuSwift.Proof.ProofState.unspent }) {

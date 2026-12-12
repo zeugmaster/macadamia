@@ -71,7 +71,7 @@ final class BOLT12QuoteLoader: ObservableObject {
     }
 
     typealias FetchQuote = @Sendable (CashuSwift.Bolt12.MeltQuoteRequest, CashuSwift.Mint) async throws -> CashuSwift.Bolt12.MeltQuote
-    nonisolated static let fetchFromMint: FetchQuote = { try await CashuSwift.Bolt12.requestMeltQuote($0, from: $1) }
+    nonisolated static let fetchFromMint: FetchQuote = { try await CashuSwift.Bolt12.requestMeltQuote($0, from: $1, session: try await NetworkController.shared.session(for: $1.url)) }
 
     func load(offer: BOLT12OfferInput, amount: Int, mint: Mint, option: PaymentOption,
               fetch: FetchQuote = fetchFromMint) async {
@@ -93,7 +93,8 @@ final class BOLT12QuoteLoader: ObservableObject {
                 state = .insufficientBalance
                 return
             }
-            let response = try await fetch(request, CashuSwift.Mint(mint))
+            let destination = CashuSwift.Mint(mint)
+            let response = try await fetch(request, destination)
             guard generation == currentGeneration, !Task.isCancelled else { return }
             try offer.validateExpiry()
             guard !response.quote.isEmpty, response.amount == expected, response.unit == "sat", response.state == .unpaid,
@@ -111,7 +112,7 @@ final class BOLT12QuoteLoader: ObservableObject {
                 state = .insufficientBalance
                 return
             }
-            state = .ready(bundles: [.init(mint: mint, quote: quote)], totalFee: quote.feeReserve)
+            state = .ready(bundles: [.init(mint: mint, quote: quote, connectionURL: destination.url)], totalFee: quote.feeReserve)
         } catch {
             guard generation == currentGeneration, !Task.isCancelled else { return }
             state = .error(error.localizedDescription)

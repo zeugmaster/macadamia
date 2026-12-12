@@ -21,96 +21,18 @@ extension AppSchemaV1.Mint {
         return units
     }
     
+    /// Proofs worth at least `amount` plus their own input fee. Uses the library selector: the old
+    /// subset-sum table was sized by the whole balance and ran out of memory on large balances.
     func select(allProofs:[Proof]? = nil, amount:Int, unit:Unit) -> (selected:[Proof], fee:Int)? {
-        
-        let proofs = allProofs ?? (self.proofs ?? [])
-        
-        let validProofsOfUnit = proofs.filter({ $0.currencyUnit == unit && $0.state == .valid && $0.mint == self})
-        
-        guard !validProofsOfUnit.isEmpty else {
+        let proofs = (allProofs ?? (self.proofs ?? [])).filter { $0.currencyUnit == unit && $0.state == .valid && $0.mint == self }
+        do {
+            let selection = try CashuSwift.selectProofs(proofs, targetAmount: amount, mint: self,
+                                                        unit: unit.currencyCode.lowercased(), purpose: .swap)
+            return (selection.selected, selection.inputFee)
+        } catch {
+            mintLogger.info("no input selection for \(amount) \(unit.currencyCode): \(error)")
             return nil
         }
-        
-        if validProofsOfUnit.allSatisfy({ $0.inputFeePPK == 0 }) {
-            if let selection = Mint.selectWithoutFee(amount: amount, of: validProofsOfUnit) {
-                return (selection, 0)
-            } else {
-                return nil
-            }
-        } else {
-            return Mint.selectIncludingFee(amount: amount, of: validProofsOfUnit)
-        }
-    }
-    
-    private static func selectWithoutFee(amount: Int, of proofs:[Proof]) -> [Proof]? {
-        
-        guard amount >= 0 else {
-            mintLogger.error("input selection amount can not be negative")
-            return nil
-        }
-        
-        let totalAmount = proofs.reduce(0) { $0 + $1.amount }
-        if totalAmount < amount {
-            return nil
-        }
-        
-        // dp[s] will store a subset of proofs that sum up to s
-        var dp = Array<[Proof]?>(repeating: nil, count: totalAmount + 1)
-        dp[0] = []
-        
-        for proof in proofs {
-            let amount = proof.amount
-            if amount > totalAmount {
-                continue
-            }
-            for s in stride(from: totalAmount, through: amount, by: -1) {
-                if let previousSubset = dp[s - amount], dp[s] == nil {
-                    dp[s] = previousSubset + [proof]
-                }
-            }
-        }
-        
-        // Find the minimal total amount that is at least the target amount
-        for s in amount...totalAmount {
-            if let subset = dp[s] {
-                return subset
-            }
-        }
-        
-        return nil
-    }
-    
-    private static func selectIncludingFee(amount: Int, of proofs:[Proof]) -> (selected:[Proof], fee:Int)? {
-        
-        // TODO: BRUTE FORCE CHECK FOR POSSIBLE
-        
-        guard amount >= 0 else {
-            mintLogger.error("input selection amount can not be negative")
-            return nil
-        }
-        
-        func fee(_ proofs:[Proof]) -> Int {
-            ((proofs.reduce(0) { $0 + $1.inputFeePPK } + 999) / 1000)
-        }
-        
-        guard var proofsSelected = selectWithoutFee(amount: amount, of: proofs) else {
-            return nil
-        }
-                    
-        var proofsRest:[Proof] = proofs.filter({ !proofsSelected.contains($0) })
-        
-        proofsRest.sort(by: { $0.amount < $1.amount })
-        
-        while proofsSelected.sum < amount + fee(proofsSelected) {
-            if proofsRest.isEmpty {
-                // TODO: LOG INSUFFICIENT FUNDS
-                return nil
-            } else {
-                proofsSelected.append(proofsRest.removeFirst())
-            }
-        }
-        
-        return (proofsSelected, fee(proofsSelected))
     }
     
     func increaseDerivationCounterForKeysetWithID(_ keysetID:String, by n:Int) {
@@ -141,44 +63,6 @@ extension AppSchemaV1.Mint {
             var updatedKeysets = self.keysets
             updatedKeysets[index].derivationCounter = value
             self.keysets = updatedKeysets
-        }
-    }
-    
-    func select_v2(allProofs: [Proof], amount: Int, unit: Unit) -> (selected: [Proof], fee: Int)? {
-        let validProofs = allProofs.filter { $0.currencyUnit == unit && $0.state == .valid && $0.mint == self }
-        guard !validProofs.isEmpty else { return nil }
-        func dpSelectWithoutFee(amount: Int, proofs: [Proof]) -> [Proof]? {
-            var dp: [Int: [Proof]] = [0: []]
-            for proof in proofs {
-                let coin = proof.amount
-                for (s, subset) in dp.sorted(by: { $0.key > $1.key }) {
-                    let newSum = s + coin
-                    if dp[newSum] == nil {
-                        dp[newSum] = subset + [proof]
-                    }
-                }
-            }
-            let candidates = dp.keys.filter { $0 >= amount }
-            guard let best = candidates.min() else { return nil }
-            return dp[best]
-        }
-        func fee(for proofs: [Proof]) -> Int {
-            ((proofs.reduce(0) { $0 + $1.inputFeePPK } + 999) / 1000)
-        }
-        if validProofs.allSatisfy({ $0.inputFeePPK == 0 }) {
-            if let selection = dpSelectWithoutFee(amount: amount, proofs: validProofs) {
-                return (selection, 0)
-            }
-            return nil
-        } else {
-            guard var selected = dpSelectWithoutFee(amount: amount, proofs: validProofs) else { return nil }
-            var remaining = validProofs.filter { !selected.contains($0) }
-            remaining.sort { $0.amount < $1.amount }
-            while selected.reduce(0, { $0 + $1.amount }) < amount + fee(for: selected) {
-                guard !remaining.isEmpty else { return nil }
-                selected.append(remaining.removeFirst())
-            }
-            return (selected, fee(for: selected))
         }
     }
     
@@ -255,7 +139,7 @@ extension AppSchemaV1.Mint {
         let proofs = self.proofs?.filter { $0.currencyUnit == unit && $0.state == .valid } ?? []
         
         // Calculate estimated input fees (proofs that would be spent)
-        let estimatedInputFee = proofs.reduce(0) { $0 + $1.inputFeePPK } / 1000
+        let estimatedInputFee = proofs.saturatingSum(\.inputFeePPK) / 1000
         
         // Conservative estimate for melt quote fee (typically 0-100 sats)
         let estimatedMeltFee = 100

@@ -87,44 +87,22 @@ struct RedeemLaterView: View {
             return
         }
         
-        guard let keyData = wallet.privateKeyData else {
+        guard wallet.privateKeyData != nil else {
             displayAlert(alert: AlertDetail(title: String(localized: "Error"),
                                             description: String(localized: "Unable to read private key from database.")))
             return
         }
-        
-        let privateKeyHex = String(bytes: keyData)
-        
+
         buttonState = .loading()
-        
+
         Task {
             do {
-                let receiveResult = try await CashuSwift.receive(token: token,
-                                                                  of: CashuSwift.Mint(mint),
-                                                                  seed: wallet.seed,
-                                                                  privateKey: privateKeyHex)
-                
-                try await MainActor.run {
-                    let internalProofs = try mint.addProofs(receiveResult.proofs, to: modelContext)
-                    
-                    let receiveEvent = Event.receiveEvent(unit: Unit(token.unit) ?? .sat,
-                                                          shortDescription: "Receive",
-                                                          wallet: wallet,
-                                                          amount: internalProofs.sum,
-                                                          longDescription: "",
-                                                          proofs: internalProofs,
-                                                          memo: token.memo,
-                                                          mint: mint,
-                                                          redeemed: true)
-                    receiveEvent.inputFee = token.sum() - internalProofs.sum
-                    
-                    modelContext.insert(receiveEvent)
-                    event.visible = false
-                    try modelContext.save()
-                    buttonState = .success()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        dismiss()
-                    }
+                try await AppSchemaV1.receive(token: token, mint: mint, wallet: wallet, modelContext: modelContext)
+                event.visible = false
+                try modelContext.save()
+                buttonState = .success()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    dismiss()
                 }
             } catch {
                 buttonState = .fail()

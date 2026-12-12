@@ -104,6 +104,9 @@ enum NUT26 {
         let lower = string.lowercased()
         guard let sep = lower.lastIndex(of: "1") else { throw CodecError.invalidBech32m }
         let hrp = String(lower[lower.startIndex..<sep])
+        guard !hrp.isEmpty, hrp.unicodeScalars.allSatisfy({ (33...126).contains($0.value) }) else {
+            throw CodecError.invalidBech32m
+        }
         let dataPart = String(lower[lower.index(after: sep)...])
         var decoded: [UInt8] = []
         for c in dataPart {
@@ -120,11 +123,18 @@ enum NUT26 {
     // MARK: - TLV Helpers
     // Each TLV field: type (1 byte) | length (2 bytes big-endian) | value
 
-    private static func writeTLV(tag: UInt8, value: Data) -> Data {
+    /// Length prefixes are fixed-width; an oversized field must fail the encode, not trap.
+    private static func length<T: FixedWidthInteger>(_ count: Int, as type: T.Type) throws -> T {
+        guard let length = T(exactly: count) else { throw CodecError.invalidTLV("Field too long (\(count) bytes)") }
+        return length
+    }
+
+    private static func writeTLV(tag: UInt8, value: Data) throws -> Data {
+        let length = try length(value.count, as: UInt16.self)
         var d = Data()
         d.append(tag)
-        d.append(UInt8(value.count >> 8))
-        d.append(UInt8(value.count & 0xff))
+        d.append(UInt8(length >> 8))
+        d.append(UInt8(length & 0xff))
         d.append(contentsOf: value)
         return d
     }
@@ -152,15 +162,15 @@ enum NUT26 {
     // A single 0x03 TLV field encodes one tag tuple: [key, value1, value2, ...]
     // Wire format: keyLen(1) | key | valLen(1) | val | valLen(1) | val | ...
 
-    private static func encodeTagTuple(_ tuple: [String]) -> Data {
+    private static func encodeTagTuple(_ tuple: [String]) throws -> Data {
         var d = Data()
         guard !tuple.isEmpty else { return d }
         let keyBytes = Data(tuple[0].utf8)
-        d.append(UInt8(keyBytes.count))
+        d.append(try length(keyBytes.count, as: UInt8.self))
         d.append(contentsOf: keyBytes)
         for value in tuple.dropFirst() {
             let valBytes = Data(value.utf8)
-            d.append(UInt8(valBytes.count))
+            d.append(try length(valBytes.count, as: UInt8.self))
             d.append(contentsOf: valBytes)
         }
         return d
@@ -281,13 +291,13 @@ enum NUT26 {
         var tlv = Data()
         // type 0x00 (special) + length + pubkey
         tlv.append(0x00)
-        tlv.append(UInt8(pubkeyBytes.count))
+        tlv.append(try length(pubkeyBytes.count, as: UInt8.self))
         tlv.append(pubkeyBytes)
         // type 0x01 (relay) for each relay
         for relay in relays {
             guard let relayData = relay.data(using: .ascii) else { continue }
             tlv.append(0x01)
-            tlv.append(UInt8(relayData.count))
+            tlv.append(try length(relayData.count, as: UInt8.self))
             tlv.append(relayData)
         }
         return try bech32Encode(hrp: "nprofile", payload: tlv)
@@ -304,24 +314,24 @@ enum NUT26 {
         case CashuSwift.Transport.TransportType.httpPost: kind = 0x01
         default:                                          kind = 0x01
         }
-        result.append(contentsOf: writeTLV(tag: 0x01, value: Data([kind])))
+        result.append(contentsOf: try writeTLV(tag: 0x01, value: Data([kind])))
 
         if kind == 0x00 {
             let (pubkeyBytes, relayURLs) = try nostrTargetToBytesAndRelays(transport.target)
-            result.append(contentsOf: writeTLV(tag: 0x02, value: pubkeyBytes))
+            result.append(contentsOf: try writeTLV(tag: 0x02, value: pubkeyBytes))
             for relay in relayURLs {
-                result.append(contentsOf: writeTLV(tag: 0x03, value: encodeTagTuple(["r", relay])))
+                result.append(contentsOf: try writeTLV(tag: 0x03, value: encodeTagTuple(["r", relay])))
             }
             if let tags = transport.tags {
                 for tag in tags {
-                    result.append(contentsOf: writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
+                    result.append(contentsOf: try writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
                 }
             }
         } else {
-            result.append(contentsOf: writeTLV(tag: 0x02, value: Data(transport.target.utf8)))
+            result.append(contentsOf: try writeTLV(tag: 0x02, value: Data(transport.target.utf8)))
             if let tags = transport.tags {
                 for tag in tags {
-                    result.append(contentsOf: writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
+                    result.append(contentsOf: try writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
                 }
             }
         }
@@ -377,13 +387,13 @@ enum NUT26 {
     private static let nut10KindEncode: [String: UInt8] = ["P2PK": 0x00, "HTLC": 0x01]
     private static let nut10KindDecode: [UInt8: String] = [0x00: "P2PK", 0x01: "HTLC"]
 
-    private static func encodeNUT10(_ option: CashuSwift.NUT10Option) -> Data {
+    private static func encodeNUT10(_ option: CashuSwift.NUT10Option) throws -> Data {
         var result = Data()
-        result.append(contentsOf: writeTLV(tag: 0x01, value: Data([nut10KindEncode[option.kind] ?? 0x00])))
-        result.append(contentsOf: writeTLV(tag: 0x02, value: Data(option.data.utf8)))
+        result.append(contentsOf: try writeTLV(tag: 0x01, value: Data([nut10KindEncode[option.kind] ?? 0x00])))
+        result.append(contentsOf: try writeTLV(tag: 0x02, value: Data(option.data.utf8)))
         if let tags = option.tags {
             for tag in tags {
-                result.append(contentsOf: writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
+                result.append(contentsOf: try writeTLV(tag: 0x03, value: encodeTagTuple(tag)))
             }
         }
         return result
@@ -419,30 +429,31 @@ enum NUT26 {
         var result = Data()
 
         if let id = request.paymentId {
-            result.append(contentsOf: writeTLV(tag: 0x01, value: Data(id.utf8)))
+            result.append(contentsOf: try writeTLV(tag: 0x01, value: Data(id.utf8)))
         }
         if let amount = request.amount {
-            var be = UInt64(amount).bigEndian
-            result.append(contentsOf: writeTLV(tag: 0x02, value: Data(bytes: &be, count: 8)))
+            guard let raw = UInt64(exactly: amount) else { throw CodecError.invalidTLV("Amount out of range") }
+            var be = raw.bigEndian
+            result.append(contentsOf: try writeTLV(tag: 0x02, value: Data(bytes: &be, count: 8)))
         }
         if let unit = request.unit {
             let unitData: Data = unit == "sat" ? Data([0x00]) : Data(unit.utf8)
-            result.append(contentsOf: writeTLV(tag: 0x03, value: unitData))
+            result.append(contentsOf: try writeTLV(tag: 0x03, value: unitData))
         }
         if let singleUse = request.singleUse {
-            result.append(contentsOf: writeTLV(tag: 0x04, value: Data([singleUse ? 0x01 : 0x00])))
+            result.append(contentsOf: try writeTLV(tag: 0x04, value: Data([singleUse ? 0x01 : 0x00])))
         }
         for mint in request.mints ?? [] {
-            result.append(contentsOf: writeTLV(tag: 0x05, value: Data(mint.utf8)))
+            result.append(contentsOf: try writeTLV(tag: 0x05, value: Data(mint.utf8)))
         }
         if let desc = request.description {
-            result.append(contentsOf: writeTLV(tag: 0x06, value: Data(desc.utf8)))
+            result.append(contentsOf: try writeTLV(tag: 0x06, value: Data(desc.utf8)))
         }
         for transport in request.transports ?? [] {
-            result.append(contentsOf: writeTLV(tag: 0x07, value: try encodeTransport(transport)))
+            result.append(contentsOf: try writeTLV(tag: 0x07, value: try encodeTransport(transport)))
         }
         if let nut10 = request.lockingCondition {
-            result.append(contentsOf: writeTLV(tag: 0x08, value: encodeNUT10(nut10)))
+            result.append(contentsOf: try writeTLV(tag: 0x08, value: encodeNUT10(nut10)))
         }
 
         return result
@@ -468,7 +479,10 @@ enum NUT26 {
                 paymentId = String(bytes: field.value, encoding: .utf8)
             case 0x02:
                 guard field.value.count == 8 else { break }
-                amount = Int(field.value.reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+                guard let value = Int(exactly: field.value.reduce(UInt64(0)) { $0 << 8 | UInt64($1) }) else {
+                    throw CodecError.invalidTLV("Amount out of range")
+                }
+                amount = value
             case 0x03:
                 if field.value.count == 1 && field.value[field.value.startIndex] == 0x00 {
                     unit = "sat"

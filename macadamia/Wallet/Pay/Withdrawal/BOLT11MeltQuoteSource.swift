@@ -20,13 +20,13 @@ struct BOLT11MeltQuoteSource: View {
     let initialInvoice: String?
 
     private enum QuoteEntry: Equatable {
-        case quote(CashuSwift.Bolt11.MeltQuote)
+        case quote(CashuSwift.Bolt11.MeltQuote, URL)
         case error(String)
 
         static func == (lhs: QuoteEntry, rhs: QuoteEntry) -> Bool {
             switch (lhs, rhs) {
-            case (.quote(let l), .quote(let r)):
-                return l.quote == r.quote && l.amount == r.amount && l.feeReserve == r.feeReserve
+            case (.quote(let l, let leftURL), .quote(let r, let rightURL)):
+                return leftURL == rightURL && l.quote == r.quote && l.amount == r.amount && l.feeReserve == r.feeReserve
             case (.error(let l), .error(let r)):
                 return l == r
             default:
@@ -103,17 +103,17 @@ struct BOLT11MeltQuoteSource: View {
 
     private var totalFee: Int {
         quoteEntries.values.compactMap { entry -> Int? in
-            if case .quote(let q) = entry { return q.feeReserve }
+            if case .quote(let q, _) = entry { return q.feeReserve }
             return nil
-        }.reduce(0, +)
+        }.saturatingSum { $0 }
     }
 
     private var totalSelectedMintBalance: Int {
-        selected.reduce(0, { $0 + $1.balance(for: .sat) })
+        selected.saturatingSum { $0.balance(for: .sat) }
     }
 
     private var insufficientBalance: Bool {
-        totalSelectedMintBalance < (invoiceAmount ?? 0) + totalFee
+        totalSelectedMintBalance < (invoiceAmount ?? 0).saturatingAdd(totalFee)
     }
 
     /// The mints the user is paying from — either the explicit selection or
@@ -166,7 +166,7 @@ struct BOLT11MeltQuoteSource: View {
     /// surfaced as an error rather than silently overpaying or underpaying.
     private var quoteAmountSum: Int {
         quoteEntries.values.compactMap { entry -> Int? in
-            if case .quote(let q) = entry { return q.amount }
+            if case .quote(let q, _) = entry { return q.amount }
             return nil
         }.reduce(0, +)
     }
@@ -270,7 +270,7 @@ struct BOLT11MeltQuoteSource: View {
                     Spacer()
                     if let entry = quoteEntries[mint] {
                         switch entry {
-                        case .quote(let quote):
+                        case .quote(let quote, _):
                             HStack(spacing: 4) {
                                 Text("Fee:")
                                 AmountView(amount: quote.feeReserve, unit: .sat, showUnit: false)
@@ -374,7 +374,7 @@ struct BOLT11MeltQuoteSource: View {
                                                     invoice: invoiceString,
                                                     msat: msat,
                                                     isMPP: allocationsSendable.count > 1)
-                    results.append((mint, .quote(quote)))
+                    results.append((mint, .quote(quote, mint.url)))
                 } catch CashuError.networkError {
                     results.append((mint, .error(String(localized: "Network error"))))
                 } catch CashuError.unknownError(let message) where message.contains("internal mpp not allowed") {
@@ -413,7 +413,7 @@ struct BOLT11MeltQuoteSource: View {
                     ])
                 ]
             )
-            let quote = try await CashuSwift.Generic.requestMeltQuote(request, from: mint)
+            let quote = try await CashuSwift.Generic.requestMeltQuote(request, from: mint, session: try await NetworkController.shared.session(for: mint.url))
             return CashuSwift.Bolt11.MeltQuote(quote: quote.quote,
                                                request: invoice,
                                                amount: quote.amount,
@@ -428,16 +428,15 @@ struct BOLT11MeltQuoteSource: View {
         let request = CashuSwift.Bolt11.MeltQuoteRequest(unit: Unit.sat.currencyCode,
                                                          request: invoice,
                                                          options: nil)
-        return try await CashuSwift.Bolt11.requestMeltQuote(request, from: mint)
+        return try await CashuSwift.Bolt11.requestMeltQuote(request, from: mint, session: try await NetworkController.shared.session(for: mint.url))
     }
 
     private func msatAllocations(for total: Int, mints: [Mint]) -> [Mint: Int] {
-        let totalBalance = mints.reduce(0) { $0 + $1.balance(for: .sat) }
-        guard totalBalance > 0, total > 0 else {
+        let totalBalance = mints.saturatingSum { $0.balance(for: .sat) }
+        guard totalBalance > 0, total > 0,
+              case (let totalMsat, false) = total.multipliedReportingOverflow(by: 1_000) else {
             return Dictionary(uniqueKeysWithValues: mints.map { ($0, 0) })
         }
-
-        let totalMsat = total * 1_000
 
         // Per-mint share is balance-weighted, but cashu proofs are whole
         // sats, so each share has to be a multiple of 1000 msat. Floor
@@ -452,7 +451,8 @@ struct BOLT11MeltQuoteSource: View {
         var remainders: [(mint: Mint, remainder: Int)] = []
 
         for mint in mints {
-            let exactMsat = mint.balance(for: .sat) * totalMsat / totalBalance
+            // balance × totalMsat exceeds Int for large wallets; the quotient never exceeds totalMsat.
+            let exactMsat = totalBalance.dividingFullWidth(mint.balance(for: .sat).multipliedFullWidth(by: totalMsat)).quotient
             let floored = (exactMsat / 1000) * 1000
             allocations[mint] = floored
             remainders.append((mint, exactMsat - floored))
@@ -521,8 +521,8 @@ struct BOLT11MeltQuoteSource: View {
 
         var bundles: [MeltQuoteBundle] = []
         for mint in currentSelected {
-            if case .quote(let quote) = quoteEntries[mint] {
-                bundles.append(MeltQuoteBundle(mint: mint, quote: .bolt11(quote)))
+            if case .quote(let quote, let address) = quoteEntries[mint] {
+                bundles.append(MeltQuoteBundle(mint: mint, quote: .bolt11(quote), connectionURL: address))
             }
         }
         state = .ready(bundles: bundles, totalFee: totalFee)

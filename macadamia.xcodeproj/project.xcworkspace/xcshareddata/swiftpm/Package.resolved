@@ -1,5 +1,5 @@
 {
-  "originHash" : "c5864bf151e4b15fc720bb37f566af5b87309b0b0f391765d6be53bff8b2008b",
+  "originHash" : "70f4872ca81595a303252776040d4a21d53bc3f54af254048c403b160676e7f0",
   "pins" : [
     {
       "identity" : "base58",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/Bech32Swift.git",
       "state" : {
-        "revision" : "09ec6c35a4fbeaac80e709e1808e8af7b8ef038b",
-        "version" : "1.0.1"
+        "revision" : "bd9ce8be05e3a63f0b3aa55d283308e4aecffc21",
+        "version" : "1.0.2"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/Bolt11.git",
       "state" : {
-        "revision" : "f93a4edfde69e70d5d58b0199bb4a373aff19b57",
-        "version" : "0.1.3"
+        "revision" : "8cce850ed1e59faa4ce01f7d7ad11c580c1cb96c",
+        "version" : "0.1.4"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/cashu-swift.git",
       "state" : {
-        "revision" : "37a7675dea5e542e464a110fdcb513ac97167dff",
-        "version" : "0.5.0"
+        "revision" : "7f13495994a8a0ff677ce1ce5776a863244cbe19",
+        "version" : "0.7.1"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zeugmaster/nostr-sdk-ios.git",
       "state" : {
-        "revision" : "ff02be10f4a482a49e6f0617daa5e3b2e457077d",
-        "version" : "0.3.7"
+        "revision" : "270627d60a23d208db388b2ca136569ba8704330",
+        "version" : "0.3.10"
       }
     },
     {
@@ -124,7 +124,7 @@
       "location" : "https://github.com/zeugmaster/PrettySwiftQR",
       "state" : {
         "branch" : "main",
-        "revision" : "f2d7fb0722b33ae5f6b4b87dc0a8d4b5c16cddce"
+        "revision" : "b11d8904e98cc6c56466fc4bb42f053576cdd6f1"
       }
     },
     {
@@ -197,6 +197,15 @@
       "state" : {
         "revision" : "196e7256758333914eb2313e349032fcd057ba6e",
         "version" : "3.5.5"
+      }
+    },
+    {
+      "identity" : "tor.framework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/iCepa/Tor.framework.git",
+      "state" : {
+        "revision" : "9c5df82840cd83a62b592293c2e53249ffa1e083",
+        "version" : "409.17.1"
       }
     }
   ],

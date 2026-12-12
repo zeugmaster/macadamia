@@ -1,17 +1,17 @@
 # Version {{VERSION}}
 ## Build {{BUILD}}
 
-**Bitcoin on-chain ⛓️**
+**Tor 🧅**
 
-Ahora puedes depositar y retirar bitcoin on-chain en los Mints que lo admitan.
+macadamia ahora incluye Tor. Los Mints y Relays onion se conectan a través de él, un Mint puede tener una dirección onion junto a la normal, y «Solo Tor» envía todas las conexiones por Tor.
 
-**Descubrir Mints 🧭**
+**Bandeja de entrada de Nostr 📬**
 
-Explora un directorio de Mints con valoraciones de la comunidad y auditorías de disponibilidad, y añade nuevos con solo deslizar.
+Los pagos recibidos por Nostr ahora aparecen en una bandeja de entrada en Ajustes. Un pago de un Mint que aún no usas espera allí a que lo canjees o lo rechaces, marcado con un punto ámbar en lugar de una alerta.
 
-**Desglose de comisiones 🧾**
+**Recepción más fiable 📡**
 
-Cada transacción muestra ahora las comisiones pagadas.
+Si llegan varios pagos a la vez, ahora se canjean todos, y los Relays se reconectan solos cuando se pierde la conexión.
 
 ------
 

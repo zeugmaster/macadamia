@@ -371,6 +371,76 @@
         }
       }
     },
+    "%@ is already in your wallet" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ موجود بالفعل في محفظتك"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ইতিমধ্যে আপনার Wallet-এ আছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist schon in deinem Wallet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya está en tu wallet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà dans ton wallet"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ पहले से आपके Wallet में है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@はすでにウォレットにあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 이미 지갑에 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ já está no seu wallet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ уже есть в твоём кошельке"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zaten cüzdanında"
+          }
+        }
+      }
+    },
     "%@ of 5 stars" : {
       "localizations" : {
         "ar" : {
@@ -1569,76 +1639,6 @@
         }
       }
     },
-    "⚡ Incoming Ecash" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Ecash وارد"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ ইনকামিং Ecash"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡Eingehendes Ecash"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Ecash entrante"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Ecash entrant"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ आने वाला Ecash"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ 受信Ecash"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ 수신 Ecash"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Ecash recebido"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Входящий Ecash"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚡ Gelen Ecash"
-          }
-        }
-      }
-    },
     "🛰️ Transmission issue" : {
       "localizations" : {
         "ar" : {
@@ -2202,6 +2202,76 @@
         }
       }
     },
+    "Action needed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مطلوب إجراء"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পদক্ষেপ প্রয়োজন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion erforderlich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acción necesaria"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action requise"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्रवाई ज़रूरी"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対応が必要"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조치 필요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ação necessária"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требуется действие"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşlem gerekli"
+          }
+        }
+      }
+    },
     "Active" : {
       "localizations" : {
         "ar" : {
@@ -2758,6 +2828,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alıcıya bir not ekle..."
+          }
+        }
+      }
+    },
+    "Add a Tor mint?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة Mint عبر Tor؟"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint যোগ করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-Mint hinzufügen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Agregar un Mint de Tor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un Mint Tor ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint जोड़ें?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torのミントを追加しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 민트를 추가할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar um Mint do Tor?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить минт в сети Tor?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor Mint'i eklensin mi?"
           }
         }
       }
@@ -3808,76 +3948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Miktar…"
-          }
-        }
-      }
-    },
-    "An error occured while trying to redeem a token received via Nostr DMs. %@" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حدث خطأ أثناء محاولة استرداد رمز تم استلامه عبر Nostr DM. %@"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nostr DM-এর মাধ্যমে প্রাপ্ত টোকেন রিডিম করার সময় একটি ত্রুটি ঘটেছে। %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Fehler ist aufgetreten beim Einlösen eines Tokens, das via Nostr DM empfangen wurde. %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocurrió un error al intentar canjear un token recibido por Nostr DM. %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une erreur est survenue lors de l'encaissement d'un token reçu via Nostr DM. %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nostr DM के माध्यम से प्राप्त टोकन को रिडीम करने का प्रयास करते समय एक त्रुटि हुई। %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nostr DMで受信したトークンの引き換え中にエラーが発生しました。%@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nostr DM으로 받은 토큰을 사용하는 중 오류가 발생했습니다. %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocorreu um erro ao tentar resgatar um token recebido via Nostr DM. %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Произошла ошибка при попытке получить токен через Nostr DM. %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nostr DM ile alınan bir token kullanılırken hata oluştu. %@"
           }
         }
       }
@@ -6892,6 +6962,76 @@
         }
       }
     },
+    "Change connection address?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير عنوان الاتصال؟"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযোগের ঠিকানা পরিবর্তন করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungsadresse ändern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar la dirección de conexión?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l'adresse de connexion ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन पता बदलें?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先アドレスを変更しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 주소를 변경할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar o endereço de conexão?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить адрес подключения?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı adresi değiştirilsin mi?"
+          }
+        }
+      }
+    },
     "Change Not Saved" : {
       "localizations" : {
         "ar" : {
@@ -7028,6 +7168,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para üstü doğrulanmadı"
+          }
+        }
+      }
+    },
+    "Changing the address keeps your balance and history. Onion addresses always connect through Tor." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير العنوان يحافظ على رصيدك وسجلك. تتصل عناوين onion دائمًا عبر Tor."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঠিকানা পরিবর্তন করলে আপনার ব্যালেন্স ও ইতিহাস অক্ষুণ্ণ থাকে। Onion ঠিকানা সবসময় Tor-এর মাধ্যমে সংযুক্ত হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Ändern der Adresse bleiben dein Guthaben und dein Verlauf erhalten. Onion-Adressen verbinden sich immer über Tor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la dirección conserva tu saldo y tu historial. Las direcciones onion siempre se conectan a través de Tor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l'adresse conserve ton solde et ton historique. Les adresses onion se connectent toujours via Tor."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पता बदलने पर आपका बैलेंस और इतिहास बना रहता है। Onion पते हमेशा Tor के ज़रिए जुड़ते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスを変更しても残高と履歴はそのまま残ります。onionアドレスは常にTor経由で接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소를 변경해도 잔액과 기록은 유지됩니다. onion 주소는 항상 Tor를 통해 연결됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar o endereço mantém seu saldo e seu histórico. Endereços onion sempre se conectam pelo Tor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При смене адреса баланс и история сохраняются. Onion-адреса всегда подключаются через Tor."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresi değiştirmek bakiyeni ve geçmişini korur. Onion adresleri her zaman Tor üzerinden bağlanır."
           }
         }
       }
@@ -7242,6 +7452,76 @@
         }
       }
     },
+    "Checking address…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحقق من العنوان…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঠিকানা যাচাই করা হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse wird geprüft…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando la dirección…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de l'adresse…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पता जाँचा जा रहा है…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスを確認中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소 확인 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando o endereço…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка адреса…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres kontrol ediliyor…"
+          }
+        }
+      }
+    },
     "Checking camera permissions..." : {
       "localizations" : {
         "ar" : {
@@ -7308,6 +7588,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera izinleri kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Checking mint…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحقق من الـ mint…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint যাচাই করা হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint wird geprüft…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando el mint…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification du mint…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint जाँचा जा रहा है…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミントを確認中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민트 확인 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando o mint…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка минта…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint kontrol ediliyor…"
           }
         }
       }
@@ -8164,6 +8514,298 @@
         }
       }
     },
+    "Connected to Tor" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متصل بـ Tor"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এ সংযুক্ত"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Tor verbunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to Tor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado a Tor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté à Tor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor से जुड़ा है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torに接続済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor에 연결됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado ao Tor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключено к Tor"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor'a bağlandı"
+          }
+        }
+      }
+    },
+    "Connecting to Tor…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ الاتصال بـ Tor…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এ সংযুক্ত হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde mit Tor…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to Tor…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando a Tor…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion à Tor…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor से जुड़ रहा है…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torに接続中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor에 연결 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando ao Tor…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение к Tor…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor'a bağlanılıyor…"
+          }
+        }
+      }
+    },
+    "Connection address" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عنوان الاتصال"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযোগের ঠিকানা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungsadresse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección de conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse de connexion"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन पता"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先アドレス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 주소"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endereço de conexão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес подключения"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı adresi"
+          }
+        }
+      }
+    },
+    "Connections through Tor are slower and need a moment to resume each time you return to macadamia. Some mints may not accept Tor connections, and mints on your local network can't be reached." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الاتصالات عبر Tor أبطأ وتحتاج إلى لحظة لاستئنافها في كل مرة تعود فيها إلى macadamia. قد لا تقبل بعض الـ Mints اتصالات Tor، ولا يمكن الوصول إلى الـ Mints الموجودة على شبكتك المحلية."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এর মাধ্যমে সংযোগ ধীর হয় এবং প্রতিবার macadamia-তে ফিরে এলে আবার চালু হতে একটু সময় লাগে। কিছু Mint হয়তো Tor সংযোগ গ্রহণ করে না, এবং আপনার লোকাল নেটওয়ার্কের Mint-এ পৌঁছানো যায় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungen über Tor sind langsamer und brauchen jedes Mal einen Moment, wenn du zu macadamia zurückkehrst. Manche Mints akzeptieren möglicherweise keine Tor-Verbindungen, und Mints in deinem lokalen Netzwerk sind nicht erreichbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones a través de Tor son más lentas y tardan un momento en reanudarse cada vez que vuelves a macadamia. Es posible que algunos Mints no acepten conexiones por Tor, y los Mints de tu red local no son accesibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions via Tor sont plus lentes et mettent un moment à reprendre chaque fois que tu reviens dans macadamia. Certains Mints peuvent refuser les connexions Tor, et les Mints de ton réseau local sont inaccessibles."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor के ज़रिए कनेक्शन धीमे होते हैं और हर बार macadamia पर लौटने पर दोबारा शुरू होने में थोड़ा समय लगता है। कुछ Mint शायद Tor कनेक्शन स्वीकार न करें, और आपके लोकल नेटवर्क के Mint तक नहीं पहुँचा जा सकता।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor経由の接続は遅く、macadamiaに戻るたびに再開まで少し時間がかかります。一部のミントはTorからの接続を受け付けない場合があり、ローカルネットワーク上のミントには接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor를 통한 연결은 느리고 macadamia로 돌아올 때마다 다시 연결되는 데 잠시 시간이 걸립니다. 일부 민트는 Tor 연결을 허용하지 않을 수 있으며, 로컬 네트워크의 민트에는 연결할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conexões pelo Tor são mais lentas e levam um momento para serem retomadas sempre que você volta ao macadamia. Alguns Mints podem não aceitar conexões pelo Tor, e Mints na sua rede local não podem ser acessados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключения через Tor медленнее, и каждый раз, когда ты возвращаешься в macadamia, им нужно немного времени, чтобы восстановиться. Некоторые минты могут не принимать подключения через Tor, а минты в твоей локальной сети недоступны."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor üzerinden bağlantılar daha yavaştır ve macadamia'ya her döndüğünde yeniden kurulması biraz zaman alır. Bazı Mint'ler Tor bağlantılarını kabul etmeyebilir ve yerel ağındaki Mint'lere ulaşılamaz."
+          }
+        }
+      }
+    },
     "Contact the developer" : {
       "localizations" : {
         "ar" : {
@@ -9004,6 +9646,82 @@
         }
       }
     },
+    "Could not connect to Tor. Check your connection and try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر الاتصال بـ Tor. تحقق من اتصالك وحاول مرة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এ সংযোগ করা যায়নি। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung mit Tor fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect to Tor. Check your connection and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar a Tor. Revisa tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de se connecter à Tor. Vérifie ta connexion et réessaie."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से प्रयास करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torに接続できませんでした。接続を確認して、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conectar ao Tor. Verifique sua conexão e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подключиться к Tor. Проверь подключение и попробуй снова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor'a bağlanılamadı. Bağlantını kontrol edip tekrar dene."
+          }
+        }
+      }
+    },
     "Could not determine the transfer's state. Nothing was changed — try again later." : {
       "localizations" : {
         "ar" : {
@@ -9280,6 +9998,216 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Satıcı kodu okunamadı"
+          }
+        }
+      }
+    },
+    "Could not redeem a Nostr payment" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر استرداد دفعة Nostr"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটি Nostr পেমেন্ট রিডিম করা যায়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Nostr-Zahlung konnte nicht eingelöst werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo canjear un pago de Nostr"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'encaisser un paiement Nostr"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक Nostr भुगतान रिडीम नहीं हो सका"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostrの支払いを引き換えられませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr 결제를 사용할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível resgatar um pagamento Nostr"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось получить платёж Nostr"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir Nostr ödemesi kullanılamadı"
+          }
+        }
+      }
+    },
+    "Could not verify address" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر التحقق من العنوان"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঠিকানা যাচাই করা যায়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse konnte nicht überprüft werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar la dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier l'adresse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पता सत्यापित नहीं हो सका"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスを確認できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소를 확인할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar o endereço"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить адрес"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres doğrulanamadı"
+          }
+        }
+      }
+    },
+    "Couldn't check" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر التحقق"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যাচাই করা যায়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfung fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo comprobar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification impossible"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जांच नहीं हो सकी"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확인할 수 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrol edilemedi"
           }
         }
       }
@@ -10050,6 +10978,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hata ayıklama"
+          }
+        }
+      }
+    },
+    "Decline" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রত্যাখ্যান করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablehnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuser"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अस्वीकार करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒否"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "거절"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recusar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отклонить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddet"
+          }
+        }
+      }
+    },
+    "Declined" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرفوض"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রত্যাখ্যাত"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refusé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अस्वीकृत"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒否済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "거절됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recusado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отклонено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddedildi"
           }
         }
       }
@@ -12363,6 +13431,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Miktar gir..."
+          }
+        }
+      }
+    },
+    "Enter another address…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل عنوانًا آخر…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্য একটি ঠিকানা লিখুন…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Adresse eingeben…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce otra dirección…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis une autre adresse…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई दूसरा पता दर्ज करें…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のアドレスを入力…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 주소 입력…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite outro endereço…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введи другой адрес…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka bir adres gir…"
           }
         }
       }
@@ -15669,6 +16807,146 @@
         }
       }
     },
+    "Inbox" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صندوق الوارد"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইনবক্স"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posteingang"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeja de entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boîte de réception"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनबॉक्स"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信箱"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 편지함"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caixa de entrada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Входящие"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelen kutusu"
+          }
+        }
+      }
+    },
+    "Inbox & Relays" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صندوق الوارد والـ Relays"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইনবক্স ও Relays"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posteingang & Relays"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeja de entrada y Relays"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boîte de réception et Relays"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनबॉक्स और Relays"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信箱とリレー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 편지함 및 릴레이"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caixa de entrada e Relays"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Входящие и реле"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelen kutusu ve Relay'ler"
+          }
+        }
+      }
+    },
     "Including hidden" : {
       "localizations" : {
         "ar" : {
@@ -17492,72 +18770,72 @@
         }
       }
     },
-    "Keys" : {
+    "Keep current address" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المفاتيح"
+            "value" : "الاحتفاظ بالعنوان الحالي"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keys"
+            "value" : "বর্তমান ঠিকানা রাখুন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keys"
+            "value" : "Aktuelle Adresse behalten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claves"
+            "value" : "Mantener la dirección actual"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clés"
+            "value" : "Garder l'adresse actuelle"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keys"
+            "value" : "मौजूदा पता रखें"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キー"
+            "value" : "現在のアドレスを維持"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키"
+            "value" : "현재 주소 유지"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaves"
+            "value" : "Manter o endereço atual"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ключи"
+            "value" : "Оставить текущий адрес"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Key'ler"
+            "value" : "Mevcut adresi koru"
           }
         }
       }
@@ -18696,6 +19974,82 @@
         }
       }
     },
+    "Local network addresses cannot be reached in Tor only mode." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن الوصول إلى عناوين الشبكة المحلية في وضع Tor فقط."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু Tor মোডে লোকাল নেটওয়ার্কের ঠিকানায় পৌঁছানো যায় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adressen im lokalen Netzwerk sind im Modus „Nur Tor“ nicht erreichbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local network addresses cannot be reached in Tor only mode."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las direcciones de la red local no son accesibles en el modo Solo Tor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les adresses du réseau local ne sont pas joignables en mode Tor uniquement."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल Tor मोड में लोकल नेटवर्क के पतों तक नहीं पहुँचा जा सकता।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torのみモードではローカルネットワークのアドレスに接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 전용 모드에서는 로컬 네트워크 주소에 연결할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endereços da rede local não podem ser acessados no modo Somente Tor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адреса локальной сети недоступны в режиме «Только Tor»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca Tor modunda yerel ağ adreslerine ulaşılamaz."
+          }
+        }
+      }
+    },
     "Lock to public key" : {
       "localizations" : {
         "ar" : {
@@ -19185,6 +20539,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macadamia yalnızca Satoshi cinsinden token'ları kullanabilir. Çoklu birim desteği yakında gelecek."
+          }
+        }
+      }
+    },
+    "macadamia could not open its database. Your data has not been changed. Restart the app, and if this keeps happening, check for an update." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر على macadamia فتح قاعدة البيانات الخاصة به. لم يتم تغيير بياناتك. أعد تشغيل التطبيق، وإذا استمر ذلك، فتحقق من وجود تحديث."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia তার ডেটাবেস খুলতে পারেনি। আপনার ডেটা পরিবর্তন করা হয়নি। অ্যাপটি আবার চালু করুন, এবং এটি চলতে থাকলে আপডেট আছে কিনা দেখুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia konnte seine Datenbank nicht öffnen. Deine Daten wurden nicht verändert. Starte die App neu und suche nach einem Update, falls das weiter passiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia no pudo abrir su base de datos. Tus datos no se han modificado. Reinicia la app y, si sigue ocurriendo, busca una actualización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia n'a pas pu ouvrir sa base de données. Tes données n'ont pas été modifiées. Redémarre l'app et, si le problème persiste, cherche une mise à jour."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia अपना डेटाबेस नहीं खोल सका। आपका डेटा नहीं बदला गया है। ऐप को फिर से शुरू करें, और अगर ऐसा होता रहे तो अपडेट की जाँच करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamiaはデータベースを開けませんでした。データは変更されていません。アプリを再起動し、それでも続く場合はアップデートを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia가 데이터베이스를 열 수 없습니다. 데이터는 변경되지 않았습니다. 앱을 다시 시작하고, 계속 발생하면 업데이트를 확인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macadamia não conseguiu abrir o banco de dados. Seus dados não foram alterados. Reinicie o app e, se isso continuar acontecendo, procure uma atualização."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia не удалось открыть базу данных. Твои данные не изменены. Перезапусти приложение, а если это повторяется, проверь наличие обновления."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia veritabanını açamadı. Verilerin değiştirilmedi. Uygulamayı yeniden başlat; bu tekrar ederse bir güncelleme olup olmadığını kontrol et."
           }
         }
       }
@@ -23468,6 +24892,76 @@
         }
       }
     },
+    "No payments received via Nostr yet." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تُستلم أي مدفوعات عبر Nostr بعد."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনও Nostr-এর মাধ্যমে কোনো পেমেন্ট আসেনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Zahlungen über Nostr erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no has recibido pagos por Nostr."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun paiement reçu via Nostr pour l'instant."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी तक Nostr से कोई भुगतान नहीं मिला।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostrで受け取った支払いはまだありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 Nostr로 받은 결제가 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum pagamento recebido via Nostr ainda."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Платежей через Nostr пока нет."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz Nostr üzerinden ödeme alınmadı."
+          }
+        }
+      }
+    },
     "No pending receive event provided." : {
       "localizations" : {
         "ar" : {
@@ -26408,6 +27902,158 @@
         }
       }
     },
+    "Open macadamia to connect through Tor." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح macadamia للاتصال عبر Tor."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এর মাধ্যমে সংযোগ করতে macadamia খুলুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne macadamia, um dich über Tor zu verbinden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open macadamia to connect through Tor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre macadamia para conectarte a través de Tor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre macadamia pour te connecter via Tor."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor के ज़रिए कनेक्ट करने के लिए macadamia खोलें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor経由で接続するにはmacadamiaを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor를 통해 연결하려면 macadamia를 여세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o macadamia para se conectar pelo Tor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открой macadamia, чтобы подключиться через Tor."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor üzerinden bağlanmak için macadamia'yı aç."
+          }
+        }
+      }
+    },
+    "Open macadamia to redeem this token through Tor." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح macadamia لاسترداد هذا الرمز عبر Tor."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এর মাধ্যমে এই টোকেন রিডিম করতে macadamia খুলুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne macadamia, um diesen Token über Tor einzulösen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open macadamia to redeem this token through Tor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre macadamia para canjear este token a través de Tor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre macadamia pour encaisser ce token via Tor."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस टोकन को Tor के ज़रिए रिडीम करने के लिए macadamia खोलें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor経由でこのトークンを受け取るにはmacadamiaを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor를 통해 이 토큰을 받으려면 macadamia를 여세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o macadamia para resgatar este token pelo Tor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открой macadamia, чтобы получить этот токен через Tor."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu token'ı Tor üzerinden almak için macadamia'yı aç."
+          }
+        }
+      }
+    },
     "Open the NFC contactless payment screen to pay a terminal" : {
       "localizations" : {
         "ar" : {
@@ -28931,6 +30577,146 @@
         }
       }
     },
+    "Payments received via Nostr, their status and the one-time receive keys." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المدفوعات المستلمة عبر Nostr وحالتها ومفاتيح الاستقبال لمرة واحدة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr-এর মাধ্যমে পাওয়া পেমেন্ট, সেগুলোর অবস্থা এবং এককালীন গ্রহণের keys।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über Nostr erhaltene Zahlungen, ihr Status und die einmaligen Empfangs-Keys."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagos recibidos por Nostr, su estado y las claves de recepción de un solo uso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paiements reçus via Nostr, leur statut et les clés de réception à usage unique."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr से मिले भुगतान, उनकी स्थिति और एक बार उपयोग होने वाली प्राप्ति keys।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostrで受け取った支払い、その状態、使い捨ての受信キー。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr로 받은 결제, 결제 상태, 일회용 수신 키."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagamentos recebidos via Nostr, seu status e as chaves de recebimento de uso único."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Платежи, полученные через Nostr, их статус и одноразовые ключи получения."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr üzerinden alınan ödemeler, durumları ve tek seferlik alım key'leri."
+          }
+        }
+      }
+    },
+    "Payments sent to your payment requests over Nostr. They are redeemed automatically when their mint is in your wallet." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مدفوعات أُرسلت إلى طلبات الدفع الخاصة بك عبر Nostr. تُسترد تلقائيًا عندما يكون الـ mint الخاص بها في محفظتك."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr-এর মাধ্যমে আপনার পেমেন্ট রিকোয়েস্টে পাঠানো পেমেন্ট। এগুলোর Mint আপনার wallet-এ থাকলে স্বয়ংক্রিয়ভাবে রিডিম হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlungen, die über Nostr an deine Zahlungsanfragen gesendet wurden. Sie werden automatisch eingelöst, wenn ihre Mint in deiner Wallet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagos enviados a tus solicitudes de pago por Nostr. Se canjean automáticamente cuando su mint está en tu billetera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paiements envoyés à tes demandes de paiement via Nostr. Ils sont encaissés automatiquement quand leur mint est dans ton portefeuille."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr से आपके भुगतान अनुरोधों पर भेजे गए भुगतान। जब उनका Mint आपके wallet में हो, तो वे अपने आप रिडीम हो जाते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr経由で支払いリクエストに送られた支払いです。ミントがウォレットにあれば自動的に引き換えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr를 통해 결제 요청으로 보내진 결제입니다. 해당 민트가 지갑에 있으면 자동으로 사용됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagamentos enviados às suas solicitações de pagamento via Nostr. Eles são resgatados automaticamente quando o mint deles está na sua carteira."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Платежи, отправленные на твои запросы на оплату через Nostr. Они зачисляются автоматически, если их минт есть в твоём кошельке."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nostr üzerinden ödeme taleplerine gönderilen ödemeler. Mint'leri wallet'ında olduğunda otomatik olarak kullanılır."
+          }
+        }
+      }
+    },
     "Payments to this request can be received via Nostr for 90 days." : {
       "localizations" : {
         "ar" : {
@@ -29421,6 +31207,82 @@
         }
       }
     },
+    "Pending Send" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال معلق"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অমীমাংসিত পাঠানো"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausstehendes Senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending Send"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envío pendiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi en attente"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लंबित भेजना"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留中の送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 중인 보내기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envio pendente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидающая отправка"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekleyen gönderim"
+          }
+        }
+      }
+    },
     "Pending Transfer" : {
       "localizations" : {
         "ar" : {
@@ -29701,142 +31563,142 @@
         }
       }
     },
-    "Please enter a valid URL. If no protocol is specified, https:// will be used." : {
+    "Please enter a valid URL. If no protocol is specified, public addresses use HTTPS and onion addresses use HTTP through Tor." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرجى إدخال عنوان URL صالح. إذا لم يتم تحديد بروتوكول، سيتم استخدام https://."
+            "value" : "يرجى إدخال عنوان URL صالح. إذا لم يتم تحديد بروتوكول، تستخدم العناوين العامة HTTPS وتستخدم عناوين onion بروتوكول HTTP عبر Tor."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "একটি বৈধ URL লিখুন। প্রোটোকল নির্দিষ্ট না থাকলে https:// ব্যবহার করা হবে।"
+            "value" : "একটি বৈধ URL লিখুন। প্রোটোকল নির্দিষ্ট না থাকলে পাবলিক ঠিকানা HTTPS এবং onion ঠিকানা Tor-এর মাধ্যমে HTTP ব্যবহার করে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte gib eine gültige URL ein. Wenn kein Protokoll genannt ist, wird HTTPS:// angenommen."
+            "value" : "Bitte gib eine gültige URL ein. Wenn kein Protokoll angegeben ist, nutzen öffentliche Adressen HTTPS und Onion-Adressen HTTP über Tor."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingresa una URL válida. Si no se especifica protocolo, se usará https://."
+            "value" : "Ingresa una URL válida. Si no se especifica protocolo, las direcciones públicas usan HTTPS y las direcciones onion usan HTTP a través de Tor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entre une URL valide. Si aucun protocole n'est spécifié, https:// sera utilisé."
+            "value" : "Entre une URL valide. Si aucun protocole n'est spécifié, les adresses publiques utilisent HTTPS et les adresses onion HTTP via Tor."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कृपया एक वैध URL दर्ज करें। यदि कोई प्रोटोकॉल निर्दिष्ट नहीं है, तो https:// का उपयोग किया जाएगा।"
+            "value" : "कृपया एक वैध URL दर्ज करें। यदि कोई प्रोटोकॉल निर्दिष्ट नहीं है, तो सार्वजनिक पते HTTPS और onion पते Tor के ज़रिए HTTP का उपयोग करते हैं।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有効なURLを入力してください。プロトコルが指定されていない場合、https://が使用されます。"
+            "value" : "有効なURLを入力してください。プロトコルが指定されていない場合、公開アドレスはHTTPS、onionアドレスはTor経由のHTTPを使用します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "유효한 URL을 입력하세요. 프로토콜이 지정되지 않으면 https://가 사용됩니다."
+            "value" : "유효한 URL을 입력하세요. 프로토콜이 지정되지 않으면 공개 주소는 HTTPS를, onion 주소는 Tor를 통한 HTTP를 사용합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite uma URL válida. Se nenhum protocolo for especificado, https:// será usado."
+            "value" : "Digite uma URL válida. Se nenhum protocolo for especificado, endereços públicos usam HTTPS e endereços onion usam HTTP pelo Tor."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введи действительный URL. Если протокол не указан, будет использоваться https://."
+            "value" : "Введи действительный URL. Если протокол не указан, публичные адреса используют HTTPS, а onion-адреса — HTTP через Tor."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geçerli bir URL gir. Protokol belirtilmemişse https:// kullanılacaktır."
+            "value" : "Geçerli bir URL gir. Protokol belirtilmemişse herkese açık adresler HTTPS, onion adresleri Tor üzerinden HTTP kullanır."
           }
         }
       }
     },
-    "Please enter each mint URL only once. If no protocol is specified, https:// will be used." : {
+    "Please enter each mint URL only once. If no protocol is specified, public addresses use HTTPS and onion addresses use HTTP through Tor." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرجى إدخال كل عنوان URL لـ Mint مرة واحدة فقط. إذا لم يُحدد بروتوكول، فسيتم استخدام https://."
+            "value" : "يرجى إدخال كل عنوان URL لـ Mint مرة واحدة فقط. إذا لم يُحدد بروتوكول، تستخدم العناوين العامة HTTPS وتستخدم عناوين onion بروتوكول HTTP عبر Tor."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "প্রতিটি Mint URL শুধুমাত্র একবার লিখুন। কোনো প্রোটোকল উল্লেখ না থাকলে https:// ব্যবহার করা হবে।"
+            "value" : "প্রতিটি Mint URL শুধুমাত্র একবার লিখুন। কোনো প্রোটোকল উল্লেখ না থাকলে পাবলিক ঠিকানা HTTPS এবং onion ঠিকানা Tor-এর মাধ্যমে HTTP ব্যবহার করে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte gib jede Mint-URL nur einmal ein. Wird kein Protokoll angegeben, wird https:// verwendet."
+            "value" : "Bitte gib jede Mint-URL nur einmal ein. Wenn kein Protokoll angegeben ist, nutzen öffentliche Adressen HTTPS und Onion-Adressen HTTP über Tor."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce cada URL de mint solo una vez. Si no se especifica un protocolo, se usará https://."
+            "value" : "Introduce cada URL de mint solo una vez. Si no se especifica un protocolo, las direcciones públicas usan HTTPS y las direcciones onion usan HTTP a través de Tor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veuillez saisir chaque URL de mint une seule fois. Si aucun protocole n'est précisé, https:// sera utilisé."
+            "value" : "Saisis chaque URL de mint une seule fois. Si aucun protocole n'est précisé, les adresses publiques utilisent HTTPS et les adresses onion HTTP via Tor."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कृपया प्रत्येक Mint URL केवल एक बार दर्ज करें। यदि कोई प्रोटोकॉल निर्दिष्ट नहीं है, तो https:// का उपयोग किया जाएगा।"
+            "value" : "कृपया प्रत्येक Mint URL केवल एक बार दर्ज करें। यदि कोई प्रोटोकॉल निर्दिष्ट नहीं है, तो सार्वजनिक पते HTTPS और onion पते Tor के ज़रिए HTTP का उपयोग करते हैं।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各ミントのURLは一度だけ入力してください。プロトコルが指定されていない場合は https:// が使用されます。"
+            "value" : "各ミントのURLは一度だけ入力してください。プロトコルが指定されていない場合、公開アドレスはHTTPS、onionアドレスはTor経由のHTTPを使用します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "각 민트 URL은 한 번만 입력하세요. 프로토콜을 지정하지 않으면 https://가 사용됩니다."
+            "value" : "각 민트 URL은 한 번만 입력하세요. 프로토콜을 지정하지 않으면 공개 주소는 HTTPS를, onion 주소는 Tor를 통한 HTTP를 사용합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insira cada URL de mint apenas uma vez. Se nenhum protocolo for especificado, https:// será usado."
+            "value" : "Insira cada URL de mint apenas uma vez. Se nenhum protocolo for especificado, endereços públicos usam HTTPS e endereços onion usam HTTP pelo Tor."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вводите каждый URL минта только один раз. Если протокол не указан, будет использован https://."
+            "value" : "Вводи каждый URL минта только один раз. Если протокол не указан, публичные адреса используют HTTPS, а onion-адреса — HTTP через Tor."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her Mint URL'sini yalnızca bir kez girin. Protokol belirtilmezse https:// kullanılır."
+            "value" : "Her Mint URL'sini yalnızca bir kez gir. Protokol belirtilmezse herkese açık adresler HTTPS, onion adresleri Tor üzerinden HTTP kullanır."
           }
         }
       }
@@ -29977,6 +31839,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hazırlanıyor..."
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوصية"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "গোপনীয়তা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privatsphäre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गोपनीयता"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 보호"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфиденциальность"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik"
           }
         }
       }
@@ -30411,6 +32349,76 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "Public addresses must use HTTPS, or WSS for relays. Unencrypted addresses work only for onion services and, outside Tor only mode, your local network." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجب أن تستخدم العناوين العامة HTTPS، أو WSS للـ Relays. لا تعمل العناوين غير المشفرة إلا لخدمات onion، وخارج وضع Tor فقط، على شبكتك المحلية."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পাবলিক ঠিকানায় HTTPS, আর Relay-এর জন্য WSS ব্যবহার করতে হবে। এনক্রিপশনহীন ঠিকানা শুধু onion সার্ভিসের জন্য এবং শুধু Tor মোডের বাইরে আপনার লোকাল নেটওয়ার্কে কাজ করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffentliche Adressen müssen HTTPS verwenden, bei Relays WSS. Unverschlüsselte Adressen funktionieren nur für Onion-Dienste und, außerhalb des Modus „Nur Tor“, in deinem lokalen Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las direcciones públicas deben usar HTTPS, o WSS para los Relays. Las direcciones sin cifrar solo funcionan para servicios onion y, fuera del modo Solo Tor, en tu red local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les adresses publiques doivent utiliser HTTPS, ou WSS pour les Relays. Les adresses non chiffrées ne fonctionnent que pour les services onion et, hors du mode Tor uniquement, sur ton réseau local."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सार्वजनिक पतों को HTTPS, और Relay के लिए WSS, का उपयोग करना होगा। बिना एन्क्रिप्शन वाले पते केवल onion सेवाओं के लिए और, केवल Tor मोड के बाहर, आपके लोकल नेटवर्क में काम करते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公開アドレスはHTTPS（リレーの場合はWSS）を使用する必要があります。暗号化されていないアドレスは、onionサービスと、Torのみモード以外でのローカルネットワークでのみ使用できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공개 주소는 HTTPS(릴레이는 WSS)를 사용해야 합니다. 암호화되지 않은 주소는 onion 서비스와, Tor 전용 모드가 아닐 때의 로컬 네트워크에서만 작동합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endereços públicos devem usar HTTPS, ou WSS para Relays. Endereços sem criptografia só funcionam para serviços onion e, fora do modo Somente Tor, na sua rede local."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публичные адреса должны использовать HTTPS, а для реле — WSS. Незашифрованные адреса работают только для onion-сервисов и, вне режима «Только Tor», в твоей локальной сети."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkese açık adresler HTTPS, Relay'ler için WSS kullanmalıdır. Şifrelenmemiş adresler yalnızca onion servisleri için ve Yalnızca Tor modu dışında yerel ağında çalışır."
+          }
+        }
+      }
     },
     "Public Key" : {
       "localizations" : {
@@ -31532,6 +33540,76 @@
         }
       }
     },
+    "Received" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم الاستلام"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রাপ্ত"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfangen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reçu"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्राप्त"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信日時"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 날짜"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recebido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alındı"
+          }
+        }
+      }
+    },
     "Received at: " : {
       "localizations" : {
         "ar" : {
@@ -31602,76 +33680,6 @@
         }
       }
     },
-    "Received ecash from an unknown mint (%@). Add this mint to redeem." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم استلام ecash من mint غير معروف (%@). أضف هذا الـ mint للاسترداد."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "একটি অজানা Mint (%@) থেকে ecash পাওয়া গেছে। রিডিম করতে এই Mint যোগ করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ecash von einer unbekannten Mint erhalten (%@). Füge die Mint hinzu um das Token einzulösen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se recibió ecash de un mint desconocido (%@). Agrega este mint para canjear."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ecash reçu d'un mint inconnu (%@). Ajoute ce mint pour encaisser."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एक अज्ञात Mint (%@) से ecash प्राप्त हुआ। रिडीम करने के लिए इस Mint को जोड़ें।"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不明なミント(%@)からecashを受信しました。引き換えるにはこのミントを追加してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "알 수 없는 민트(%@)에서 ecash를 받았습니다. 사용하려면 이 민트를 추가하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ecash recebido de um mint desconhecido (%@). Adicione este mint para resgatar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Получен ecash от неизвестного минта (%@). Добавь этот минт для получения."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilinmeyen bir Mint'ten (%@) ecash alındı. Kullanmak için bu Mint'i ekle."
-          }
-        }
-      }
-    },
     "Receiving via NFC is not available on this device or in your region." : {
       "localizations" : {
         "ar" : {
@@ -31738,6 +33746,158 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NFC ile alma bu cihazda veya bölgende kullanılamıyor."
+          }
+        }
+      }
+    },
+    "Reconnecting to Tor…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ إعادة الاتصال بـ Tor…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-এ পুনরায় সংযুক্ত হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde erneut mit Tor…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecting to Tor…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectando a Tor…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnexion à Tor…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor से फिर से जुड़ रहा है…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torに再接続中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor에 다시 연결 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectando ao Tor…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переподключение к Tor…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor'a yeniden bağlanılıyor…"
+          }
+        }
+      }
+    },
+    "Recover send" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استرداد الإرسال"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পাঠানো পুনরুদ্ধার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden wiederherstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recover send"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar envío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupérer l'envoi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भेजना पुनर्प्राप्त करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信を復元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보내기 복구"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar envio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить отправку"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderimi kurtar"
           }
         }
       }
@@ -31878,6 +34038,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonra kullan"
+          }
+        }
+      }
+    },
+    "Redeemed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم الاسترداد"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিডিম হয়েছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingelöst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canjeado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encaissé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिडीम हुआ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引き換え済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resgatado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanıldı"
           }
         }
       }
@@ -34064,6 +36294,76 @@
         }
       }
     },
+    "Selected" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "محدد"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নির্বাচিত"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionné"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चयनित"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрано"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili"
+          }
+        }
+      }
+    },
     "Self-pay not possible" : {
       "localizations" : {
         "ar" : {
@@ -35184,76 +37484,6 @@
         }
       }
     },
-    "Something went wrong" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حدث خطأ ما"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "কিছু ভুল হয়েছে"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etwas ist schiefgegangen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algo salió mal"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quelque chose s'est mal passé"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कुछ गलत हो गया"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "問題が発生しました"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "문제가 발생했습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algo deu errado"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Что-то пошло не так"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir şeyler ters gitti"
-          }
-        }
-      }
-    },
     "Something went wrong..." : {
       "localizations" : {
         "ar" : {
@@ -35460,6 +37690,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Güney Kore Wonu"
+          }
+        }
+      }
+    },
+    "Spent" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مُنفق"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খরচ হয়েছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgegeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépensé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खर्च हो चुका"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 완료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gasto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрачено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harcandı"
           }
         }
       }
@@ -36024,6 +38324,76 @@
         }
       }
     },
+    "Switch back to Messages to add this ecash to your conversation." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عد إلى الرسائل لإضافة هذا الـ Ecash إلى محادثتك."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Ecash আপনার কথোপকথনে যোগ করতে Messages-এ ফিরে যান।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechsle zurück zu Nachrichten, um dieses Ecash zu deiner Unterhaltung hinzuzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a Mensajes para añadir este Ecash a tu conversación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reviens dans Messages pour ajouter cet Ecash à ta conversation."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Ecash को अपनी बातचीत में जोड़ने के लिए वापस संदेश पर जाएँ।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このEcashを会話に追加するには、メッセージに戻ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Ecash를 대화에 추가하려면 메시지로 돌아가세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volte para o Mensagens para adicionar este Ecash à sua conversa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернись в Сообщения, чтобы добавить этот Ecash в переписку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Ecash'i sohbetine eklemek için Mesajlar'a geri dön."
+          }
+        }
+      }
+    },
     "Taiwan Dollar" : {
       "localizations" : {
         "ar" : {
@@ -36510,6 +38880,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blok gezgini yanıt vermedi."
+          }
+        }
+      }
+    },
+    "The connection mode changed. Please try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيّر وضع الاتصال. يرجى المحاولة مرة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযোগ মোড পরিবর্তিত হয়েছে। আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Verbindungsmodus hat sich geändert. Bitte versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection mode changed. Please try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo de conexión cambió. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mode de connexion a changé. Réessaie."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन मोड बदल गया। कृपया फिर से प्रयास करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続モードが変更されました。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 모드가 변경되었습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O modo de conexão mudou. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим подключения изменился. Попробуй снова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı modu değişti. Lütfen tekrar dene."
           }
         }
       }
@@ -37770,6 +40216,216 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mint ödemeyi onayladı."
+          }
+        }
+      }
+    },
+    "The mint has not confirmed this send yet. Try again in a few minutes." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يؤكد الـ mint هذا الإرسال بعد. حاول مرة أخرى بعد بضع دقائق."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint এখনও এই পাঠানো নিশ্চিত করেনি। কয়েক মিনিট পরে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mint hat diese Zahlung noch nicht bestätigt. Versuche es in ein paar Minuten erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mint aún no ha confirmado este envío. Inténtalo de nuevo en unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mint n'a pas encore confirmé cet envoi. Réessaie dans quelques minutes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint ने अभी तक इस भेजने की पुष्टि नहीं की है। कुछ मिनट बाद फिर से प्रयास करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミントはまだこの送信を確認していません。数分後にもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민트가 아직 이 보내기를 확인하지 않았습니다. 몇 분 후에 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mint ainda não confirmou este envio. Tente novamente em alguns minutos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Минт ещё не подтвердил эту отправку. Попробуй снова через несколько минут."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint bu gönderimi henüz onaylamadı. Birkaç dakika sonra tekrar dene."
+          }
+        }
+      }
+    },
+    "The mint has not confirmed this send. Your funds remain reserved. Open this send in the transaction list to recover it before trying another payment." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يؤكد الـ mint هذا الإرسال. تظل أموالك محجوزة. افتح هذا الإرسال في قائمة المعاملات لاسترداده قبل محاولة دفعة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint এই পাঠানো নিশ্চিত করেনি। আপনার অর্থ সংরক্ষিত থাকছে। অন্য পেমেন্ট চেষ্টা করার আগে পুনরুদ্ধার করতে লেনদেনের তালিকায় এই পাঠানো খুলুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mint hat diese Zahlung nicht bestätigt. Dein Guthaben bleibt reserviert. Öffne die Zahlung in der Transaktionsliste, um sie wiederherzustellen, bevor du eine weitere Zahlung versuchst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mint no ha confirmado este envío. Tus fondos siguen reservados. Abre este envío en la lista de transacciones para recuperarlo antes de intentar otro pago."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mint n'a pas confirmé cet envoi. Tes fonds restent réservés. Ouvre cet envoi dans la liste des transactions pour le récupérer avant de tenter un autre paiement."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint ने इस भेजने की पुष्टि नहीं की है। आपकी राशि आरक्षित रहती है। कोई दूसरा भुगतान करने से पहले इसे पुनर्प्राप्त करने के लिए लेन-देन सूची में यह भेजना खोलें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミントがこの送信を確認していません。資金は引き続き確保されています。別の支払いを試す前に、取引一覧でこの送信を開いて復元してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민트가 이 보내기를 확인하지 않았습니다. 자금은 계속 예약되어 있습니다. 다른 결제를 시도하기 전에 거래 목록에서 이 보내기를 열어 복구하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mint não confirmou este envio. Seus fundos continuam reservados. Abra este envio na lista de transações para recuperá-lo antes de tentar outro pagamento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Минт не подтвердил эту отправку. Твои средства остаются зарезервированными. Открой эту отправку в списке транзакций, чтобы восстановить её, прежде чем пробовать другой платёж."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint bu gönderimi onaylamadı. Bakiyen ayrılmış olarak kalıyor. Başka bir ödeme denemeden önce bu gönderimi işlem listesinde açıp kurtar."
+          }
+        }
+      }
+    },
+    "The mint is still busy with another request for this ecash. Your funds are safe. Try again in a moment." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يزال الـ mint يعالج طلبًا آخر لهذا الـ Ecash. أموالك في أمان. حاول مرة أخرى بعد قليل."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint এখনও এই Ecash-এর জন্য অন্য একটি রিকোয়েস্ট প্রক্রিয়া করছে। আপনার ফান্ড নিরাপদ। একটু পরে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mint bearbeitet noch eine andere Anfrage für dieses Ecash. Dein Guthaben ist sicher. Versuch es gleich noch mal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mint aún está procesando otra solicitud para este Ecash. Tus fondos están a salvo. Inténtalo de nuevo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mint traite encore une autre requête pour cet Ecash. Tes fonds sont en sécurité. Réessaie dans un instant."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint अभी इस Ecash के लिए किसी दूसरे अनुरोध पर काम कर रहा है। आपके फ़ंड सुरक्षित हैं। थोड़ी देर में फिर से कोशिश करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミントはこのEcashの別のリクエストをまだ処理中です。資金は安全です。少し待ってからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민트가 아직 이 Ecash에 대한 다른 요청을 처리하고 있습니다. 자금은 안전합니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mint ainda está processando outra solicitação para este Ecash. Seus fundos estão seguros. Tente novamente em instantes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Минт ещё обрабатывает другой запрос для этого Ecash. Твои средства в безопасности. Попробуй ещё раз чуть позже."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint bu Ecash için hâlâ başka bir isteği işliyor. Bakiyen güvende. Birazdan tekrar dene."
           }
         }
       }
@@ -39175,6 +41831,7 @@
       }
     },
     "The request returned status: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -39734,6 +42391,76 @@
         }
       }
     },
+    "The wallet changed while checking this address. Please try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيّرت المحفظة أثناء التحقق من هذا العنوان. يرجى المحاولة مرة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ঠিকানা যাচাইয়ের সময় Wallet পরিবর্তিত হয়েছে। আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Wallet hat sich während der Prüfung dieser Adresse geändert. Bitte versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El wallet cambió mientras se comprobaba esta dirección. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le wallet a changé pendant la vérification de cette adresse. Réessaie."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस पते की जाँच के दौरान Wallet बदल गया। कृपया फिर से प्रयास करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスの確認中にウォレットが変更されました。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소를 확인하는 동안 지갑이 변경되었습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O wallet mudou enquanto este endereço era verificado. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кошелёк изменился во время проверки этого адреса. Попробуй снова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu adres kontrol edilirken cüzdan değişti. Lütfen tekrar dene."
+          }
+        }
+      }
+    },
     "The wallet was not able to pick ecash proofs from mint %@." : {
       "localizations" : {
         "ar" : {
@@ -39944,6 +42671,76 @@
         }
       }
     },
+    "This address could not be verified as another connection to your mint. Your existing mint is unchanged. Try again when its current address is available." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر التحقق من أن هذا العنوان اتصال آخر بالـ mint الخاص بك. لم يتغير الـ mint الحالي. حاول مرة أخرى عندما يكون عنوانه الحالي متاحًا."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ঠিকানাটিকে আপনার Mint-এর আরেকটি সংযোগ হিসেবে যাচাই করা যায়নি। আপনার বর্তমান Mint অপরিবর্তিত আছে। এর বর্তমান ঠিকানা উপলব্ধ হলে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse konnte nicht als weitere Verbindung zu deiner Mint bestätigt werden. Deine bestehende Mint bleibt unverändert. Versuche es erneut, wenn ihre aktuelle Adresse erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar esta dirección como otra conexión a tu mint. Tu mint actual no ha cambiado. Inténtalo de nuevo cuando su dirección actual esté disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier cette adresse comme autre connexion à ton mint. Ton mint existant reste inchangé. Réessaie quand son adresse actuelle sera disponible."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस पते को आपके Mint के दूसरे कनेक्शन के रूप में सत्यापित नहीं किया जा सका। आपका मौजूदा Mint नहीं बदला है। जब इसका मौजूदा पता उपलब्ध हो तब फिर से प्रयास करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスをミントへの別の接続先として確認できませんでした。既存のミントは変更されていません。現在のアドレスが利用可能になったら、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소를 민트의 다른 연결로 확인할 수 없습니다. 기존 민트는 변경되지 않았습니다. 현재 주소를 사용할 수 있을 때 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar este endereço como outra conexão com seu mint. Seu mint atual não foi alterado. Tente novamente quando o endereço atual estiver disponível."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подтвердить, что этот адрес — ещё одно подключение к твоему минту. Твой минт не изменён. Попробуй снова, когда его текущий адрес будет доступен."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu adres, Mint'ine giden başka bir bağlantı olarak doğrulanamadı. Mevcut Mint'in değişmedi. Mevcut adresi erişilebilir olduğunda tekrar dene."
+          }
+        }
+      }
+    },
     "This blinded message has already been signed, indicating an issue during deterministic secret generation." : {
       "localizations" : {
         "ar" : {
@@ -40010,6 +42807,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu kör mesaj zaten imzalanmış, bu da deterministik gizli anahtar üretiminde bir sorun olduğunu gösteriyor."
+          }
+        }
+      }
+    },
+    "This connection address is invalid." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عنوان الاتصال هذا غير صالح."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই সংযোগের ঠিকানাটি অবৈধ।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Verbindungsadresse ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This connection address is invalid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta dirección de conexión no es válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse de connexion n'est pas valide."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह कनेक्शन पता अमान्य है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この接続先アドレスは無効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 연결 주소는 유효하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este endereço de conexão é inválido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот адрес подключения недействителен."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bağlantı adresi geçersiz."
           }
         }
       }
@@ -40150,6 +43023,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu, cüzdanın ödeme yapabileceği bir Bitcoin adresi değil."
+          }
+        }
+      }
+    },
+    "This mint can only be reached through Tor. Connections are slower and need a moment to resume each time you return to macadamia." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن الوصول إلى هذا الـ Mint إلا عبر Tor. الاتصالات أبطأ وتحتاج إلى لحظة لاستئنافها في كل مرة تعود فيها إلى macadamia."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Mint শুধু Tor-এর মাধ্যমে পৌঁছানো যায়। সংযোগ ধীর হয় এবং প্রতিবার macadamia-তে ফিরে এলে আবার চালু হতে একটু সময় লাগে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Mint ist nur über Tor erreichbar. Verbindungen sind langsamer und brauchen jedes Mal einen Moment, wenn du zu macadamia zurückkehrst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mint solo es accesible a través de Tor. Las conexiones son más lentas y tardan un momento en reanudarse cada vez que vuelves a macadamia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mint n'est accessible que via Tor. Les connexions sont plus lentes et mettent un moment à reprendre chaque fois que tu reviens dans macadamia."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Mint सिर्फ़ Tor के ज़रिए पहुँचा जा सकता है। कनेक्शन धीमे होते हैं और हर बार macadamia पर लौटने पर दोबारा शुरू होने में थोड़ा समय लगता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このミントにはTor経由でのみ接続できます。接続は遅くなり、macadamiaに戻るたびに再開まで少し時間がかかります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 민트는 Tor를 통해서만 연결할 수 있습니다. 연결 속도가 느리고 macadamia로 돌아올 때마다 다시 연결되는 데 잠시 시간이 걸립니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mint só pode ser acessado pelo Tor. As conexões são mais lentas e levam um momento para serem retomadas sempre que você volta ao macadamia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот минт доступен только через Tor. Подключения медленнее, и каждый раз, когда ты возвращаешься в macadamia, им нужно немного времени, чтобы восстановиться."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mint'e yalnızca Tor üzerinden ulaşılabilir. Bağlantılar daha yavaştır ve macadamia'ya her döndüğünde yeniden kurulması biraz zaman alır."
           }
         }
       }
@@ -40710,6 +43653,222 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu ödeme isteğinin süresi doldu. Devam etmek için yeni bir yatırma oluştur."
+          }
+        }
+      }
+    },
+    "This send did not go through. Its funds are available again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يكتمل هذا الإرسال. أصبحت أمواله متاحة مرة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই পাঠানো সম্পন্ন হয়নি। এর অর্থ আবার ব্যবহারযোগ্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zahlung wurde nicht ausgeführt. Das Guthaben ist wieder verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envío no se completó. Sus fondos vuelven a estar disponibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet envoi n'a pas abouti. Ses fonds sont à nouveau disponibles."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह भेजना पूरा नहीं हुआ। इसकी राशि फिर से उपलब्ध है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この送信は完了しませんでした。資金は再び利用可能です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 보내기는 완료되지 않았습니다. 자금을 다시 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envio não foi concluído. Os fundos estão disponíveis novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта отправка не состоялась. Её средства снова доступны."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gönderim gerçekleşmedi. Bakiyesi yeniden kullanılabilir."
+          }
+        }
+      }
+    },
+    "This send did not go through. Some of its funds were already spent elsewhere, the rest are available again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يكتمل هذا الإرسال. أُنفق جزء من أمواله بالفعل في مكان آخر، والباقي متاح مرة أخرى."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই পাঠানো সম্পন্ন হয়নি। এর কিছু অর্থ ইতিমধ্যে অন্য কোথাও খরচ হয়েছে, বাকিটা আবার ব্যবহারযোগ্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zahlung wurde nicht ausgeführt. Ein Teil des Guthabens wurde bereits anderweitig ausgegeben, der Rest ist wieder verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envío no se completó. Parte de sus fondos ya se gastó en otro lugar; el resto vuelve a estar disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet envoi n'a pas abouti. Une partie de ses fonds a déjà été dépensée ailleurs, le reste est à nouveau disponible."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह भेजना पूरा नहीं हुआ। इसकी कुछ राशि पहले ही कहीं और खर्च हो चुकी है, बाकी फिर से उपलब्ध है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この送信は完了しませんでした。資金の一部はすでに別の場所で使用されており、残りは再び利用可能です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 보내기는 완료되지 않았습니다. 자금 일부는 이미 다른 곳에서 사용되었고, 나머지는 다시 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envio não foi concluído. Parte dos fundos já foi gasta em outro lugar; o restante está disponível novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта отправка не состоялась. Часть средств уже потрачена в другом месте, остальное снова доступно."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gönderim gerçekleşmedi. Bakiyenin bir kısmı başka bir yerde harcanmış, kalanı yeniden kullanılabilir."
+          }
+        }
+      }
+    },
+    "This send is awaiting confirmation. Its funds remain reserved." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا الإرسال بانتظار التأكيد. تظل أمواله محجوزة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই পাঠানো নিশ্চিতকরণের অপেক্ষায় আছে। এর অর্থ সংরক্ষিত থাকছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zahlung wartet auf Bestätigung. Das Guthaben bleibt reserviert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This send is awaiting confirmation. Its funds remain reserved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envío está pendiente de confirmación. Sus fondos siguen reservados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet envoi attend une confirmation. Ses fonds restent réservés."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह भेजना पुष्टि की प्रतीक्षा में है। इसकी राशि आरक्षित रहती है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この送信は確認待ちです。資金は引き続き確保されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 보내기는 확인을 기다리고 있습니다. 자금은 계속 예약되어 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este envio aguarda confirmação. Os fundos continuam reservados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта отправка ожидает подтверждения. Её средства остаются зарезервированными."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gönderim onay bekliyor. Bakiyesi ayrılmış olarak kalıyor."
           }
         }
       }
@@ -41417,6 +44576,76 @@
         }
       }
     },
+    "Token not stored" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الرمز غير محفوظ"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token সংরক্ষিত নেই"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token nicht gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token no guardado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token non enregistré"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token सहेजा नहीं गया"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トークンは保存されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰이 저장되지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token não salvo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Токен не сохранён"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token kaydedilmedi"
+          }
+        }
+      }
+    },
     "Token was redeemed." : {
       "localizations" : {
         "ar" : {
@@ -41483,6 +44712,450 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token kullanıldı."
+          }
+        }
+      }
+    },
+    "Tor connections run in macadamia. Exact-amount sends can still be prepared offline here." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعمل اتصالات Tor داخل macadamia. لا يزال بإمكانك هنا تجهيز الإرسال بالمبلغ الدقيق دون اتصال."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor সংযোগ macadamia-তে চলে। সঠিক পরিমাণের পাঠানো এখানে তবুও অফলাইনে তৈরি করা যায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor-Verbindungen laufen in macadamia. Zahlungen mit passendem Betrag kannst du hier trotzdem offline erstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor connections run in macadamia. Exact-amount sends can still be prepared offline here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones Tor se ejecutan en macadamia. Aquí todavía puedes preparar sin conexión envíos de importe exacto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions Tor passent par macadamia. Tu peux quand même préparer ici hors ligne les envois au montant exact."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor कनेक्शन macadamia में चलते हैं। सटीक राशि वाले भेजने यहाँ फिर भी ऑफ़लाइन तैयार किए जा सकते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor接続はmacadamiaで行われます。ぴったりの金額の送信は、ここでもオフラインで作成できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 연결은 macadamia에서 실행됩니다. 정확한 금액의 보내기는 여기에서도 오프라인으로 준비할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conexões Tor rodam no macadamia. Envios de valor exato ainda podem ser preparados offline aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключения через Tor работают в macadamia. Отправки на точную сумму здесь всё равно можно подготовить офлайн."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor bağlantıları macadamia'da çalışır. Tam tutarlı gönderimler burada yine de çevrimdışı hazırlanabilir."
+          }
+        }
+      }
+    },
+    "Tor is idle" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor خامل"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor নিষ্ক্রিয়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor ist inaktiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor is idle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor está inactivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor est inactif"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor निष्क्रिय है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torは待機中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 대기 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor está inativo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor не активен"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor boşta"
+          }
+        }
+      }
+    },
+    "Tor is unavailable" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor غير متاح"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor অনুপলব্ধ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor ist nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor is unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor no está disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor n'est pas disponible"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor उपलब्ध नहीं है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torを利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor를 사용할 수 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor indisponível"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor недоступен"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor kullanılamıyor"
+          }
+        }
+      }
+    },
+    "Tor only" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor فقط"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু Tor"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Tor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo Tor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor uniquement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल Tor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor 전용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente Tor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только Tor"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca Tor"
+          }
+        }
+      }
+    },
+    "Tor stopped. Restart macadamia to connect through Tor." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توقف Tor. أعد تشغيل macadamia للاتصال عبر Tor."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor বন্ধ হয়ে গেছে। Tor-এর মাধ্যমে সংযোগ করতে macadamia আবার চালু করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor wurde beendet. Starte macadamia neu, um dich über Tor zu verbinden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor se detuvo. Reinicia macadamia para conectarte a través de Tor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor s'est arrêté. Redémarre macadamia pour te connecter via Tor."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor बंद हो गया। Tor के ज़रिए कनेक्ट करने के लिए macadamia को फिर से शुरू करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torが停止しました。Tor経由で接続するにはmacadamiaを再起動してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor가 중지되었습니다. Tor를 통해 연결하려면 macadamia를 다시 시작하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tor parou. Reinicie o macadamia para se conectar pelo Tor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor остановлен. Перезапусти macadamia, чтобы подключиться через Tor."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor durdu. Tor üzerinden bağlanmak için macadamia'yı yeniden başlat."
+          }
+        }
+      }
+    },
+    "Tor stopped. Restart macadamia to reconnect." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توقف Tor. أعد تشغيل macadamia لإعادة الاتصال."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor বন্ধ হয়ে গেছে। আবার সংযুক্ত হতে macadamia আবার চালু করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor wurde beendet. Starte macadamia neu, um die Verbindung wiederherzustellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor se detuvo. Reinicia macadamia para volver a conectarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor s'est arrêté. Redémarre macadamia pour te reconnecter."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor बंद हो गया। फिर से जुड़ने के लिए macadamia को फिर से शुरू करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torが停止しました。再接続するにはmacadamiaを再起動してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor가 중지되었습니다. 다시 연결하려면 macadamia를 다시 시작하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tor parou. Reinicie o macadamia para reconectar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor остановлен. Перезапусти macadamia, чтобы переподключиться."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tor durdu. Yeniden bağlanmak için macadamia'yı yeniden başlat."
           }
         }
       }
@@ -42677,6 +46350,76 @@
         }
       }
     },
+    "Try Again" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاول مرة أخرى"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আবার চেষ্টা করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuch es noch mal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inténtalo de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessaie"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से कोशिश करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tente novamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуй ещё раз"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "ar" : {
@@ -43797,6 +47540,76 @@
         }
       }
     },
+    "Unknown mint" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mint غير معروف"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অজানা Mint"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannte Mint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint desconocido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint inconnu"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अज्ञात Mint"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不明なミント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알 수 없는 민트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint desconhecido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неизвестный минт"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilinmeyen Mint"
+          }
+        }
+      }
+    },
     "Unknown Mint" : {
       "localizations" : {
         "ar" : {
@@ -44143,6 +47956,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ödenmemiş ⚠"
+          }
+        }
+      }
+    },
+    "Unspent" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير مُنفق"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খরচ হয়নি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht ausgegeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin gastar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non dépensé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खर्च नहीं हुआ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미사용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não gasto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не потрачено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harcanmadı"
           }
         }
       }
@@ -44568,6 +48451,7 @@
       }
     },
     "URL" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -44703,6 +48587,222 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ABD Doları"
+          }
+        }
+      }
+    },
+    "Use this address" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدام هذا العنوان"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ঠিকানা ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar esta dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser cette adresse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह पता उपयोग करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスを使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소 사용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar este endereço"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать этот адрес"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu adresi kullan"
+          }
+        }
+      }
+    },
+    "Use this address for future connections? Your balance and history stay together." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدام هذا العنوان للاتصالات القادمة؟ يبقى رصيدك وسجلك معًا."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ভবিষ্যতের সংযোগের জন্য এই ঠিকানা ব্যবহার করবেন? আপনার ব্যালেন্স ও ইতিহাস একসাথে থাকবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse für künftige Verbindungen verwenden? Dein Guthaben und dein Verlauf bleiben zusammen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar esta dirección para futuras conexiones? Tu saldo y tu historial se mantienen juntos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser cette adresse pour les prochaines connexions ? Ton solde et ton historique restent réunis."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगे के कनेक्शन के लिए यह पता उपयोग करें? आपका बैलेंस और इतिहास साथ रहेंगे।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後の接続にこのアドレスを使用しますか？残高と履歴はそのまま引き継がれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앞으로의 연결에 이 주소를 사용할까요? 잔액과 기록은 그대로 유지됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar este endereço nas próximas conexões? Seu saldo e seu histórico continuam juntos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать этот адрес для будущих подключений? Баланс и история останутся вместе."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki bağlantılar için bu adres kullanılsın mı? Bakiyen ve geçmişin bir arada kalır."
+          }
+        }
+      }
+    },
+    "Use Tor for all connections made by macadamia. When off, onion addresses still use Tor and other addresses connect directly." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم Tor لكل اتصالات macadamia. عند الإيقاف، تظل عناوين onion تستخدم Tor وتتصل العناوين الأخرى مباشرة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia-র সব সংযোগের জন্য Tor ব্যবহার করুন। বন্ধ থাকলে onion ঠিকানা তবুও Tor ব্যবহার করে এবং অন্য ঠিকানা সরাসরি সংযুক্ত হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze Tor für alle Verbindungen von macadamia. Wenn deaktiviert, nutzen Onion-Adressen weiterhin Tor und andere Adressen verbinden sich direkt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tor for all connections made by macadamia. When off, onion addresses still use Tor and other addresses connect directly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa Tor para todas las conexiones de macadamia. Si está desactivado, las direcciones onion siguen usando Tor y las demás se conectan directamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise Tor pour toutes les connexions de macadamia. Si désactivé, les adresses onion utilisent toujours Tor et les autres adresses se connectent directement."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia के सभी कनेक्शन के लिए Tor का उपयोग करें। बंद होने पर भी onion पते Tor का उपयोग करते हैं और बाकी पते सीधे जुड़ते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamiaのすべての接続にTorを使用します。オフの場合でも、onionアドレスはTorを使用し、その他のアドレスは直接接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia의 모든 연결에 Tor를 사용합니다. 끄면 onion 주소는 계속 Tor를 사용하고 다른 주소는 직접 연결됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use o Tor para todas as conexões do macadamia. Quando desativado, endereços onion continuam usando o Tor e os demais se conectam diretamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать Tor для всех подключений macadamia. Если выключено, onion-адреса всё равно используют Tor, а остальные адреса подключаются напрямую."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macadamia'nın tüm bağlantıları için Tor kullan. Kapalıyken onion adresleri yine Tor kullanır, diğer adresler doğrudan bağlanır."
           }
         }
       }
@@ -45903,6 +50003,76 @@
         }
       }
     },
+    "Wallet data unavailable" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بيانات المحفظة غير متاحة"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet ডেটা উপলব্ধ নয়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet-Daten nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos del Wallet no disponibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données du Wallet indisponibles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet डेटा उपलब्ध नहीं है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウォレットデータを利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지갑 데이터를 사용할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados do Wallet indisponíveis"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные кошелька недоступны"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cüzdan verileri kullanılamıyor"
+          }
+        }
+      }
+    },
     "Wallet Information" : {
       "localizations" : {
         "ar" : {
@@ -45969,76 +50139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cüzdan bilgileri"
-          }
-        }
-      }
-    },
-    "Wallet Key & Relays" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مفتاح المحفظة والـ Relays"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet Key ও Relays"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet Key & Relays"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet Key y Relays"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clé Wallet et Relays"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet Key और Relays"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウォレットキーとリレー"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지갑 키 및 릴레이"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet Key e Relays"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключ кошелька и реле"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cüzdan Key ve Relay'ler"
           }
         }
       }

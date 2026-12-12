@@ -362,15 +362,41 @@ struct MintDiscoveryDetail: View {
         buttonState = .idle(String(localized: "Add Mint"), action: add)
     }
 
+    private func showAdded() async {
+        if let wallet = wallets.first { MintListBackup.publishCurrentList(for: wallet) }
+        buttonState = .success(String(localized: "Added"))
+        try? await Task.sleep(for: .seconds(1.5))
+        dismiss()
+    }
+
+    private func apply(_ change: MintConnections.Change, useNewAddress: Bool) {
+        do {
+            try change.apply(in: modelContext, useNewAddress: useNewAddress)
+            Task { await showAdded() }
+        } catch {
+            currentAlert = AlertDetail(with: error)
+            showAlert = true
+        }
+    }
+
     private func add() {
         guard let wallet = wallets.first else { return }
+        if AlertDetail.asksBeforeAdding(mint.url) {
+            currentAlert = AlertDetail(torMint: { add() })
+            showAlert = true
+            return
+        }
         buttonState = .loading()
         Task {
             do {
-                try await MintManagerView.addMint(url: mint.url, to: wallet, in: modelContext)
-                buttonState = .success(String(localized: "Added"))
-                try? await Task.sleep(for: .seconds(1.5))
-                dismiss()
+                switch try await MintConnections.prepare(url: mint.url, wallet: wallet, in: modelContext) {
+                case .ready: await showAdded()
+                case .change(let change):
+                    resetButton()
+                    currentAlert = AlertDetail(change: change, use: { apply(change, useNewAddress: true) },
+                                               keep: { apply(change, useNewAddress: false) })
+                    showAlert = true
+                }
             } catch {
                 logger.error("could not add discovered mint \(mint.url.absoluteString): \(error)")
                 buttonState = .fail()

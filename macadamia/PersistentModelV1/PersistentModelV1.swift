@@ -20,6 +20,8 @@ class DatabaseManager {
     static let shared = DatabaseManager()
     
     private(set) var container: ModelContainer
+    /// Set when the store on disk could not be opened; the app then shows an error instead of the wallet.
+    private(set) var loadError: Error?
     
     // App group identifier - update this with your actual app group ID
     private static let appGroupID = "group.com.cypherbase.macadamia"
@@ -70,7 +72,10 @@ class DatabaseManager {
             container = try ModelContainer(for: schema, configurations: [modelConfiguration])
             databaseLogger.info("DatabaseManager initialized successfully")
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            // Crashing here would repeat on every launch. Leave the store on disk untouched instead.
+            databaseLogger.critical("Could not create ModelContainer: \(error)")
+            loadError = error
+            container = try! ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         }
     }
     
@@ -210,7 +215,7 @@ enum AppSchemaV1: VersionedSchema {
         func balance(of unit: Unit = .sat, state: Proof.State = .valid) -> Int {
             var sum = 0
             for mint in self.mints.filter({ $0.hidden == false }) {
-                sum += mint.proofs?.filter({ $0.currencyUnit == unit && $0.state == state }).sum ?? 0
+                sum = sum.saturatingAdd(mint.proofs?.filter({ $0.currencyUnit == unit && $0.state == state }).sum ?? 0)
             }
             return sum
         }
@@ -231,6 +236,8 @@ enum AppSchemaV1: VersionedSchema {
         var mintID: UUID
         
         var url: URL
+        // Only addresses verified through an already trusted endpoint belong here.
+        var alternateURLs: [URL]?
         var keysets: [CashuSwift.Keyset]
         var nickName: String?
         var dateAdded: Date
@@ -304,7 +311,7 @@ enum AppSchemaV1: VersionedSchema {
         
         @MainActor
         func updatedInfo() async throws -> CashuSwift.Mint.Info {
-            let info = try await CashuSwift.loadMintInfo(from: CashuSwift.Mint(self))
+            let info = try await CashuSwift.loadMintInfo(from: CashuSwift.Mint(self), session: try await NetworkController.shared.session(for: self.url))
             try await MainActor.run {
                 infoData = try JSONEncoder().encode(info)
                 infoLastUpdated = Date.now
@@ -464,6 +471,11 @@ enum AppSchemaV1: VersionedSchema {
         // outputs, keyset snapshot) instead of `blankOutputData`. Additive optional
         // like the fee columns, so legacy rows read nil.
         private var onchainMeltContextData: Data?
+
+        // Saved before a swap, including random locked outputs that a seed cannot restore.
+        var sendContextData: Data?
+        // A pending operation keeps its endpoints when the user changes a mint's connection.
+        var connectionURLs: [String: URL]?
         
         var redeemed: Bool?
 
@@ -754,24 +766,36 @@ enum AppSchemaV1: VersionedSchema {
 
         var keypair: NostrKeypair?
 
+        /// The received token (cashuB), kept so the inbox can show and redeem it after relays
+        /// stop replaying the message. Nil for rows recorded before the inbox existed.
+        var tokenString: String?
+
         enum Outcome: String {
+            case received      // retryable: stored, not attempted yet
             case redeemed      // terminal: proofs were swapped into the wallet
             case spent         // terminal: proofs were already spent elsewhere
             case unknownMint   // retryable: the user may add the mint later
             case failed        // retryable: transient network or mint error
+            case declined      // terminal: the user turned it down; kept so relay replays stay ignored
 
-            var isTerminal: Bool { self == .redeemed || self == .spent }
+            var isTerminal: Bool { self == .redeemed || self == .spent || self == .declined }
         }
+
+        /// A payment from a mint the active wallet doesn't know, waiting for the user to
+        /// redeem or decline it.
+        var awaitsAction: Bool { outcome == .unknownMint && keypair?.wallet?.active == true }
 
         init(messageID: String,
              outcome: Outcome,
              eventID: UUID? = nil,
-             keypair: NostrKeypair?) {
+             keypair: NostrKeypair?,
+             tokenString: String? = nil) {
             self.messageID = messageID
             self.dateReceived = Date()
             self.outcomeRawValue = outcome.rawValue
             self.eventID = eventID
             self.keypair = keypair
+            self.tokenString = tokenString
         }
     }
 
@@ -875,6 +899,10 @@ enum AppSchemaV1: VersionedSchema {
         }
     }
     
+    static func keysetCollisionError(_ colliding: [Mint]) -> macadamiaError {
+        .mintVerificationError("This mint's keysets collide with \(colliding.map(\.displayName).joined(separator: ", ")). It should not be used and might not be trustworthy.")
+    }
+
     @MainActor
     static func addMint(_ mint: MintRepresenting,
                         to context: ModelContext,
@@ -887,12 +915,8 @@ enum AppSchemaV1: VersionedSchema {
         
         let mints = activeWallet.mints
         
-        guard mint.keysets.allSatisfy(\.validID) else {
+        guard !mint.keysets.isEmpty, mint.keysets.allSatisfy(\.validID) else {
             throw macadamiaError.mintVerificationError("This mint is using invalid keyset IDs, you should not trust it.")
-        }
-        
-        if let colliding = mints.filter({ $0.hidden == false }).keysetCollisions(with: mint) {
-                         throw macadamiaError.mintVerificationError("This mint's keysets collide with \(colliding.map({ $0.displayName }).joined(separator: ", ")). It should not be used and might not be trustworthy.")
         }
         
         if let mint = mints.first(where: { $0.matches(mint) }) {
@@ -901,6 +925,10 @@ enum AppSchemaV1: VersionedSchema {
             addProofs(proofs, to: mint)
             return mint
         } else {
+            // Hidden mints retain counters and proofs and must participate in identity checks.
+            if let colliding = mints.keysetCollisions(with: mint) {
+                throw keysetCollisionError(colliding)
+            }
             
             let newMint = Mint(mint)
             newMint.wallet = activeWallet
@@ -920,7 +948,8 @@ enum AppSchemaV1: VersionedSchema {
                 let inputFee = keyset.inputFeePPK
                 var internalProofs = [Proof]()
                 for p in proofs {
-                    if !mintProofs.contains(where: { $0.matches(p) }) { // inefficient duplicate check
+                    // Token proofs are unverified here; a non-positive amount can never be valid.
+                    if p.amount > 0, !mintProofs.contains(where: { $0.matches(p) }) { // inefficient duplicate check
                         internalProofs.append(Proof(p, unit: Unit(code: keyset.unit),
                                                     inputFeePPK: inputFee,
                                                     state: .valid,
@@ -956,13 +985,14 @@ extension Array where Element == Mint {
     func keysetCollisions(with mint: MintRepresenting) -> [Mint]? {
         
         let mintIDs = Set(mint.keysets.map(\.keysetID))
-        let mintNumerical = Set(try! mintIDs.map({ try CashuSwift.numericalRepresentation(of: $0) }))
+        // Keyset ids come from mints; one that has no numerical form can only collide by id.
+        let mintNumerical = Set(mintIDs.compactMap({ try? CashuSwift.numericalRepresentation(of: $0) }))
         
         var collidingMints: [Mint] = []
         
         for existingMint in self {
             let existingIDs = Set(existingMint.keysets.map(\.keysetID))
-            let existingNumerical = Set(try! existingIDs.map({ try CashuSwift.numericalRepresentation(of: $0) }))
+            let existingNumerical = Set(existingIDs.compactMap({ try? CashuSwift.numericalRepresentation(of: $0) }))
             
             // Check for direct ID collision or numerical representation collision
             if !existingIDs.isDisjoint(with: mintIDs) || !existingNumerical.isDisjoint(with: mintNumerical) {
@@ -978,16 +1008,43 @@ extension Array where Element == Mint {
     }
 }
 
+/// Amounts, fees and rates come from tokens and mints. Arithmetic on them saturates instead of
+/// trapping; a clamped value then fails a balance check or the mint's own validation.
+extension Int {
+    func saturatingAdd(_ other: Int) -> Int {
+        let (result, overflow) = addingReportingOverflow(other)
+        return overflow ? (other > 0 ? .max : .min) : result
+    }
+
+    func saturatingSubtract(_ other: Int) -> Int {
+        let (result, overflow) = subtractingReportingOverflow(other)
+        return overflow ? (other < 0 ? .max : .min) : result
+    }
+
+    func saturatingMultiply(_ other: Int) -> Int {
+        let (result, overflow) = multipliedReportingOverflow(by: other)
+        return overflow ? ((self < 0) == (other < 0) ? .max : .min) : result
+    }
+
+    /// `Int(value)` traps on NaN, infinity and out-of-range doubles.
+    init(saturating value: Double) {
+        if value.isNaN { self = 0 }
+        else if value >= Double(Int.max) { self = .max }
+        else if value <= Double(Int.min) { self = .min }
+        else { self = Int(value) }
+    }
+}
+
+extension Sequence {
+    func saturatingSum(_ value: (Element) -> Int) -> Int {
+        reduce(0) { $0.saturatingAdd(value($1)) }
+    }
+}
+
 // TODO: MOVE TO LIBRARY
 extension CashuSwift.Token {
     func sum() -> Int {
-        var amount = 0
-        for prooflist in self.proofsByMint.values {
-            for p in prooflist {
-                amount += p.amount
-            }
-        }
-        return amount
+        proofsByMint.values.joined().saturatingSum(\.amount)
     }
 }
 
@@ -998,11 +1055,11 @@ extension CashuSwift.Keyset: @retroactive Equatable {
 }
 
 extension MintRepresenting {
-    ///Checks whether two mints are the same by making sure they have the same URL (for now) and share at least one keyset
+    /// Requires a known connection address and a matching keyset.
     ///For use instead of `==` which checks `PersistentIdentifiers` only
     func matches(_ mint: MintRepresenting) -> Bool {
-        self.url == mint.url && // TODO: remove to allow for changing DNS
-        self.keysets.contains(where: mint.keysets.contains) // TODO: efficiency via Hashable conformance
+        ((self as? Mint)?.recognizes(mint.url) ?? self.url.matches(mint.url)) &&
+        MintConnections.sharesKeys(self.keysets, mint.keysets)
     }
 }
 
@@ -1022,7 +1079,7 @@ extension Array where Element == Proof {
     /// NUT-02 input fee for spending these proofs: ceil(Σ ppk / 1000), the same
     /// formula as `Mint.select` and `CashuSwift.calculateFee`.
     var inputFee: Int {
-        (self.reduce(0) { $0 + $1.inputFeePPK } + 999) / 1000
+        saturatingSum(\.inputFeePPK).saturatingAdd(999) / 1000
     }
 }
 

@@ -18,6 +18,7 @@ fileprivate let restoreViewLogger = Logger(subsystem: "macadamia", category: "Re
 class MintRow: Identifiable {
     let id = UUID()
     let url: URL
+    var alternateURLs: [URL] = []
     var isSelected: Bool = true
     var status: LoadStatus = .idle
 
@@ -28,6 +29,10 @@ class MintRow: Identifiable {
     var isLoaded: Bool {
         if case .loaded = status { return true }
         return false
+    }
+
+    func recognizes(_ address: URL) -> Bool {
+        ([url] + alternateURLs).contains { $0.matches(address) }
     }
 
     init(url: URL) {
@@ -64,17 +69,33 @@ class RestoreViewModel {
                 return
             }
 
-            let newRows = urls.map { MintRow(url: $0) }
-            withAnimation {
-                rows.append(contentsOf: newRows)
-            }
+            let newRows = mergeBackup(urls)
             await loadAll(newRows)
         } catch {
             restoreViewLogger.info("No mint list backup found on Nostr: \(error). User can add mints manually.")
         }
     }
 
+    func mergeBackup(_ connections: [MintConnection]) -> [MintRow] {
+        var added = [MintRow]()
+        for connection in connections {
+            let addresses = [connection.url] + connection.alternateURLs
+            let matches = rows.filter { row in addresses.contains(where: row.recognizes) }
+            if let existing = matches.first {
+                existing.alternateURLs += addresses.filter { !existing.recognizes($0) }
+                rows.removeAll { row in matches.dropFirst().contains { $0.id == row.id } }
+            } else {
+                let row = MintRow(url: connection.url)
+                row.alternateURLs = connection.alternateURLs
+                rows.append(row)
+                added.append(row)
+            }
+        }
+        return added
+    }
+
     func addManually(_ url: URL) {
+        guard !rows.contains(where: { $0.recognizes(url) }) else { return }
         let row = MintRow(url: url)
         withAnimation { rows.append(row) }
         Task { await load(row) }
@@ -92,7 +113,7 @@ class RestoreViewModel {
         row.status = .loading
         do {
             let url = row.url
-            let mint = try await CashuSwift.loadMint(url: url)
+            let mint = try await CashuSwift.loadMint(url: url, session: try await NetworkController.shared.session(for: url))
             withAnimation { row.status = .loaded(mint) }
         } catch {
             withAnimation { row.status = .failed }
@@ -151,17 +172,17 @@ struct RestoreViewV2: View {
                                 displayAlert(alert: AlertDetail(title: String(localized: "Invalid URL"),
                                                                 description: String(localized: """
                                                                              Please enter a valid URL. \
-                                                                             If no protocol is specified, https:// will be used.
+                                                                             If no protocol is specified, public addresses use HTTPS and onion addresses use HTTP through Tor.
                                                                              """)))
                                 return
                             }
                             
                             // check duplicate using proper url comparison
-                            guard !vm.rows.contains(where: { $0.url.matches(url) }) else {
+                            guard !vm.rows.contains(where: { $0.recognizes(url) }) else {
                                 displayAlert(alert: AlertDetail(title: String(localized: "Duplicate Mint"),
                                                                 description: String(localized: """
                                                                              Please enter each mint URL only once. \
-                                                                             If no protocol is specified, https:// will be used.
+                                                                             If no protocol is specified, public addresses use HTTPS and onion addresses use HTTP through Tor.
                                                                              """)))
                                 return
                             }
@@ -272,7 +293,7 @@ struct RestoreViewV2: View {
         Task { @MainActor in
             var results = [MintRestoreResult]()
 
-            for await result in macadamiaApp.restoreSequence(mints: selectedMints, seed: seedHex) {
+            for await result in macadamiaApp.restoreSequence(mints: selectedMints, seed: seedHex, connections: vm.rows.filter(\.isSelected).map { MintConnection(url: $0.url, alternateURLs: $0.alternateURLs) }) {
                 results.append(result)
 
                 withAnimation {

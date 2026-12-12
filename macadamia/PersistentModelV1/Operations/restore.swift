@@ -18,6 +18,7 @@ struct MintRestoreResult: Sendable {
     let keysets: [CashuSwift.Keyset]
     let keysetResults: [CashuSwift.KeysetRestoreResult]
     let dleqPassed: Bool
+    var alternateURLs: [URL] = []
 }
 
 extension macadamiaApp {
@@ -28,7 +29,8 @@ extension macadamiaApp {
     /// Per-mint errors are logged and skipped — the stream continues with the next mint.
     static func restoreSequence(
         mints: [CashuSwift.Mint],
-        seed: String
+        seed: String,
+        connections: [MintConnection] = []
     ) -> AsyncStream<MintRestoreResult> {
         AsyncStream { continuation in
             Task {
@@ -37,7 +39,7 @@ extension macadamiaApp {
                         let (proofsByKeyset, dleqPassed) = try await CashuSwift.restore(
                             from: mint,
                             with: seed,
-                            batchSize: 50
+                            batchSize: 50, session: try await NetworkController.shared.session(for: mint.url)
                         )
 
                         restoreLogger.info("""
@@ -50,7 +52,8 @@ extension macadamiaApp {
                                 mintURL: mint.url,
                                 keysets: mint.keysets,
                                 keysetResults: proofsByKeyset,
-                                dleqPassed: dleqPassed
+                                dleqPassed: dleqPassed,
+                                alternateURLs: connections.first { $0.url.matches(mint.url) }?.alternateURLs ?? []
                             )
                         )
                     } catch {
@@ -84,6 +87,7 @@ extension macadamiaApp {
 
         for result in results {
             let newMint = Mint(url: result.mintURL, keysets: result.keysets)
+            newMint.alternateURLs = result.alternateURLs
             newMints.append(newMint)
             newWallet.mints.append(newMint)
             newMint.wallet = newWallet

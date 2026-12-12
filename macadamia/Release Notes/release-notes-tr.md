@@ -1,17 +1,17 @@
 # Version {{VERSION}}
 ## Build {{BUILD}}
 
-**Zincir üstü Bitcoin ⛓️**
+**Tor 🧅**
 
-Artık destekleyen Mint'lerle zincir üstü Bitcoin yatırabilir ve çekebilirsiniz.
+macadamia artık yerleşik Tor içeriyor. Onion Mint'ler ve Relay'ler onun üzerinden bağlanıyor, bir Mint normal adresinin yanında bir onion adresi tutabiliyor ve "Yalnızca Tor" tüm bağlantıları Tor üzerinden gönderiyor.
 
-**Mint'leri keşfet 🧭**
+**Nostr gelen kutusu 📬**
 
-Topluluk puanları ve erişilebilirlik denetimleri içeren bir Mint dizinine göz atın ve yenilerini tek bir kaydırmayla ekleyin.
+Nostr üzerinden alınan ödemeler artık Ayarlar'daki bir gelen kutusunda görünüyor. Henüz kullanmadığınız bir Mint'ten gelen ödeme, bir uyarı yerine turuncu bir noktayla işaretlenerek kullanmanızı ya da reddetmenizi bekliyor.
 
-**Ücret dökümü 🧾**
+**Daha güvenilir alma 📡**
 
-Her işlem artık ödenen ücretleri gösteriyor.
+Aynı anda gelen birden fazla ödemenin artık hepsi kullanılıyor ve bağlantı koptuğunda Relay'ler kendiliğinden yeniden bağlanıyor.
 
 ------
 

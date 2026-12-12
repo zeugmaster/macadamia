@@ -215,7 +215,7 @@ struct BalanceCard: View {
                 && $0.wallet == wallet
                 && $0.mint?.hidden != true
                 && $0.currencyUnit == unit }
-            .reduce(0) { $0 + $1.amount }
+            .saturatingSum(\.amount)
 
 //        logger.info("calculateBalance() for \(unit.currencyCode) result: \(newBalance)")
 
@@ -262,7 +262,7 @@ struct BalanceCard: View {
         // hand it to `amountDisplayString`, which expects on-wire integers.
         let preferred = appState.preferredConversionUnit
         let preferredMajor = bitcoinAmount * preferredRate
-        var preferredMinor = Int(round(preferredMajor * pow(10.0, Double(preferred.minorUnit))))
+        var preferredMinor = Int(saturating: (preferredMajor * pow(10.0, Double(preferred.minorUnit))).rounded())
 
         var prefix = ""
         if preferredMinor == 0 && balance > 0 {

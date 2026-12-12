@@ -19,7 +19,6 @@ struct WalletView: View {
 
     @State var showAlert: Bool = false
     @State var currentAlert: AlertDetail?
-    @State private var processedMessageIds = Set<String>()
     @State private var supportedPaymentMethods: [CashuSwift.Mint.Info.PaymentMethod]?
 
     @Binding var urlState: URLState?
@@ -30,6 +29,7 @@ struct WalletView: View {
     enum Destination: Identifiable, Hashable {
         case mint
         case send
+        case sendFromMessages(mintID: UUID, amount: Int, memo: String)
         case receive(urlString: String?)
         case melt(invoice: String?)
         case offer(String)
@@ -46,6 +46,8 @@ struct WalletView: View {
                 return "mint"
             case .send:
                 return "send"
+            case .sendFromMessages(let mintID, let amount, _):
+                return "send_\(mintID)_\(amount)"
             case .receive(let urlString):
                 return "receive_\(urlString ?? "nil")"
             case .melt:
@@ -250,6 +252,8 @@ struct WalletView: View {
                     depositDestination
                 case .send:
                     SendView()
+                case .sendFromMessages(let mintID, let amount, let memo):
+                    SendView(mintID: mintID, amount: amount, memo: memo)
                 case .receive(let urlString):
                     RedeemContainerView(tokenString: urlString)
                 case .melt(let invoice):
@@ -283,8 +287,12 @@ struct WalletView: View {
                     pendingNavigation = nil
                 }
             }
-            .onChange(of: nostrService.receivedEcashMessages) { _, newMessages in
-                processNewEcashMessages(newMessages)
+            .onReceive(nostrService.$inboxAlert.compactMap { $0 }) { alert in
+                displayAlert(alert: alert)
+            }
+            .onChange(of: visibleMints.map(\.mintID)) { _, _ in
+                // An added mint can unblock payments that arrived from it before
+                nostrService.processInbox()
             }
             .onAppear {
                 connectNostrIfConfigured()
@@ -420,140 +428,6 @@ struct WalletView: View {
             }
             walletLogger.info("Connecting to Nostr relays for ecash messages")
             nostrService.connect()
-        }
-    }
-
-    private func processNewEcashMessages(_ messages: [ReceivedEcashMessage]) {
-        // processedMessageIds only prevents duplicate concurrent tasks within this
-        // session; the persisted NostrMessage ledger is the source of truth
-        for message in messages where !processedMessageIds.contains(message.id) {
-            processedMessageIds.insert(message.id)
-            Task {
-                await receiveEcashFromMessage(message)
-            }
-        }
-    }
-
-    private func ledgerEntry(for messageID: String) -> NostrMessage? {
-        let descriptor = FetchDescriptor<NostrMessage>(predicate: #Predicate<NostrMessage> { $0.messageID == messageID })
-        return try? modelContext.fetch(descriptor).first
-    }
-
-    /// Updates or inserts the persisted ledger row for a processed nostr message.
-    private func recordOutcome(_ outcome: NostrMessage.Outcome,
-                               for message: ReceivedEcashMessage,
-                               eventID: UUID? = nil) {
-        if let existing = ledgerEntry(for: message.id) {
-            existing.outcome = outcome
-            if let eventID { existing.eventID = eventID }
-        } else {
-            let receiverPubkeyHex = message.receiverPubkeyHex
-            let keyDescriptor = FetchDescriptor<NostrKeypair>(predicate: #Predicate<NostrKeypair> { $0.publicKeyHex == receiverPubkeyHex })
-            let keypair = try? modelContext.fetch(keyDescriptor).first
-            modelContext.insert(NostrMessage(messageID: message.id,
-                                             outcome: outcome,
-                                             eventID: eventID,
-                                             keypair: keypair))
-        }
-        do {
-            try modelContext.save()
-        } catch {
-            walletLogger.error("Failed to save nostr message ledger entry: \(error)")
-        }
-    }
-    
-    private func receiveEcashFromMessage(_ message: ReceivedEcashMessage) async {
-        guard let activeWallet else {
-            walletLogger.error("No active wallet to receive ecash")
-            return
-        }
-
-        // The persisted ledger is the cross-launch source of truth: skip anything
-        // already redeemed or known to be spent without touching the network
-        if let existing = ledgerEntry(for: message.id), existing.outcome.isTerminal {
-            walletLogger.debug("Skipping message \(message.id), already processed (\(existing.outcome.rawValue))")
-            return
-        }
-
-        let token = message.payload.toToken()
-
-        // Get the mint URL from the token
-        guard let mintURLString = token.proofsByMint.keys.first else {
-            walletLogger.error("Could not determine mint URL from token")
-            return
-        }
-
-        // Find the mint in our wallet
-        guard let mint = activeWallet.mints.first(where: { $0.url.absoluteString == mintURLString && !$0.hidden }) else {
-            walletLogger.warning("Received ecash from unknown mint: \(mintURLString)")
-            // Retryable: if the user adds the mint later, a future replay redeems it.
-            // Only alert the first time we see this message, not on every replay.
-            let firstSighting = ledgerEntry(for: message.id) == nil
-            recordOutcome(.unknownMint, for: message)
-            if firstSighting {
-                displayAlert(alert: AlertDetail(title: String(localized: "⚡ Incoming Ecash"),
-                                                description: String(localized: "Received ecash from an unknown mint (\(mintURLString)). Add this mint to redeem.")))
-            }
-            return
-        }
-
-        // Check if proofs are still valid/unspent
-        guard let proofs = token.proofsByMint[mintURLString] else {
-            walletLogger.error("No proofs found in token")
-            return
-        }
-
-        Task { @MainActor in
-            do {
-                let proofStates = try await CashuSwift.check(proofs, mint: CashuSwift.Mint(mint))
-
-                // All proofs must be unspent to proceed
-                guard proofStates.allSatisfy({ $0 == .unspent }) else {
-                    walletLogger.warning("Received ecash contains spent proofs, skipping")
-                    recordOutcome(.spent, for: message)
-                    return
-                }
-
-                walletLogger.info("Proofs are valid, receiving \(token.sum()) sats")
-
-                // Get private key for P2PK locked tokens
-                let privateKeyString = activeWallet.privateKeyData.map { String(bytes: $0) }
-
-                let redeemResult = try await CashuSwift.receive(token: token,
-                                                                of: CashuSwift.Mint(mint),
-                                                                seed: activeWallet.seed,
-                                                                privateKey: privateKeyString)
-
-                walletLogger.debug("result of redeeming token DLEQ check; in: \(String(describing: redeemResult.inputDLEQ)) out: \(String(describing: redeemResult.outputDLEQ))")
-
-                let internalProofs = try mint.addProofs(redeemResult.proofs, to: modelContext)
-
-                let receiveEvent = Event.receiveEvent(unit: .sat,
-                                                      shortDescription: "Receive",
-                                                      wallet: activeWallet,
-                                                      amount: redeemResult.proofs.sum,
-                                                      longDescription: "",
-                                                      proofs: internalProofs,
-                                                      memo: token.memo,
-                                                      mint: mint,
-                                                      redeemed: true)
-                receiveEvent.inputFee = token.sum() - redeemResult.proofs.sum
-                modelContext.insert(receiveEvent)
-
-                try modelContext.save()
-
-                recordOutcome(.redeemed, for: message, eventID: receiveEvent.eventID)
-
-            } catch {
-                // Retryable: transient network or mint errors may resolve on a later replay
-                let firstSighting = ledgerEntry(for: message.id) == nil
-                recordOutcome(.failed, for: message)
-                processedMessageIds.remove(message.id)
-                if firstSighting {
-                    displayAlert(alert: AlertDetail(title: String(localized: "Something went wrong"), description: String(localized: "An error occured while trying to redeem a token received via Nostr DMs. \(String(describing: error))")))
-                }
-                walletLogger.error("error while trying to auto-redeem token from nostr dm: \(error)")
-            }
         }
     }
 

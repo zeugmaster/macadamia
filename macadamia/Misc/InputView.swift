@@ -45,7 +45,8 @@ struct BIP321 {
         if parts.count > 1 {
             let queryString = String(parts[1])
             for pair in queryString.split(separator: "&") {
-                let kv = pair.split(separator: "=", maxSplits: 1)
+                // Keeping empty pieces guarantees kv[0] even for a pair like "=".
+                let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
                 let key = String(kv[0]).lowercased()
                 let value = kv.count > 1 ? String(kv[1]).removingPercentEncoding ?? String(kv[1]) : ""
                 params[key] = value

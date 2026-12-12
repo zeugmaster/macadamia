@@ -42,7 +42,8 @@ final class BOLT12MeltTests: XCTestCase {
                                            NostrKeypair.self, NostrMessage.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let wallet = Wallet(mnemonic: "test", seed: "test")
-        let keyset = try JSONDecoder().decode(CashuSwift.Keyset.self, from: Data(#"{"id":"009a1f293253e41e","unit":"sat","active":true,"keys":{},"derivationCounter":0}"#.utf8))
+        // Proofs carry their keyset's fee; selection reads it from the keyset, as the melt does.
+        let keyset = try JSONDecoder().decode(CashuSwift.Keyset.self, from: Data(#"{"id":"009a1f293253e41e","unit":"sat","active":true,"keys":{},"derivationCounter":0,"input_fee_ppk":\#(inputFee)}"#.utf8))
         let mint = Mint(url: url ?? URL(string: "https://unused.invalid")!, keysets: [keyset])
         mint.wallet = wallet
         container.mainContext.insert(wallet)
@@ -292,7 +293,8 @@ final class BOLT12MeltTests: XCTestCase {
                 let input = try BOLT12OfferInput(offer())
                 let loader = BOLT12QuoteLoader()
                 await loader.load(offer: input, amount: 100, mint: mint,
-                                  option: .init(mintID: mint.mintID, direction: .withdraw, unit: .sat, method: .bolt12))
+                                  option: .init(mintID: mint.mintID, direction: .withdraw, unit: .sat, method: .bolt12),
+                                  fetch: { try await CashuSwift.Bolt12.requestMeltQuote($0, from: $1, session: stub.network.session(for: $1.url)) })
                 guard case .ready(let bundles, _) = loader.state, let quote = bundles.first?.quote else {
                     return XCTFail("Expected a real BOLT12 quote request to the HTTP stub")
                 }
@@ -302,11 +304,11 @@ final class BOLT12MeltTests: XCTestCase {
                                         feeReserve: 1, state: .unpaid, expiry: nil))
             }
             let proofs = try container.mainContext.fetch(FetchDescriptor<Proof>()).sendable()
-            let result = try await payment.melt(from: CashuSwift.Mint(mint), proofs: proofs, blankOutputs: nil)
+            let result = try await payment.melt(from: CashuSwift.Mint(mint), proofs: proofs, blankOutputs: nil, network: await stub.network)
             XCTAssertEqual(result.quote.method, method)
             XCTAssertEqual(result.quote.state, .paid)
             XCTAssertEqual(result.quote.request, payment.request)
-            let recovered = try await payment.checkState(from: CashuSwift.Mint(mint), blankOutputs: nil)
+            let recovered = try await payment.checkState(from: CashuSwift.Mint(mint), blankOutputs: nil, network: await stub.network)
             XCTAssertEqual(recovered.quote.method, method)
             XCTAssertEqual(recovered.quote.paymentPreimage, "preimage")
             XCTAssertEqual(recovered.quote.request, payment.request)
@@ -321,7 +323,7 @@ final class BOLT12MeltTests: XCTestCase {
             let response = quote(state: state)
             let stub = try MintHTTPStub { _ in try JSONEncoder().encode(response) }
             defer { stub.remove() }
-            let result = try await payment.checkState(from: .init(url: stub.url, keysets: []), blankOutputs: nil)
+            let result = try await payment.checkState(from: .init(url: stub.url, keysets: []), blankOutputs: nil, network: await stub.network)
             XCTAssertEqual(result.quote.state, state)
             XCTAssertEqual(result.quote.request, payment.request)
         }
@@ -330,7 +332,7 @@ final class BOLT12MeltTests: XCTestCase {
             let stub = try MintHTTPStub { _ in try JSONEncoder().encode(response) }
             defer { stub.remove() }
             do {
-                _ = try await payment.checkState(from: .init(url: stub.url, keysets: []), blankOutputs: nil)
+                _ = try await payment.checkState(from: .init(url: stub.url, keysets: []), blankOutputs: nil, network: await stub.network)
                 XCTFail("Must not settle a different payment")
             } catch { }
         }
