@@ -232,8 +232,6 @@ struct InputView: View {
     @State private var errorMessage: String = "Error message"
     @State private var showError: Bool = false
     
-    @State private var restartTag: Int = 0
-    
     var body: some View {
         Group {
             if cameraPermissionStatus == .authorized {

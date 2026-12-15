@@ -93,10 +93,6 @@ struct MessageMintList: View {
             }
         }
     }
-    
-    func showToken(_ tokenString: String) {
-        selectedToken = tokenString
-    }
 }
 
 struct MintGridItem: View {

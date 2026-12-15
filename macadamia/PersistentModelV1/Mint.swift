@@ -121,10 +121,6 @@ extension AppSchemaV1.Mint {
         let totalBalance: Int
         let maxTransferable: Int
         let reservedForFees: Int
-        
-        var canTransferAll: Bool {
-            maxTransferable >= totalBalance
-        }
     }
     
     /// Calculate safe transfer limits accounting for melt fees and input fees

@@ -8,8 +8,6 @@ struct LockedTokenBanner<Content: View>: View {
     
     let button: () -> Content
     
-    @State private var showTooltip = false
-    
     init(dleqState: CashuSwift.Crypto.DLEQVerificationResult,
          lockState: CashuSwift.Token.LockVerificationResult,
          @ViewBuilder button: @escaping () -> Content) {

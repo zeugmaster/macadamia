@@ -73,8 +73,6 @@ struct WalletView: View {
     @State private var navigationDestination: Destination?
     @State private var navigationPath = NavigationPath()
 
-    static let buttonPadding: CGFloat = 1
-    
     init(urlState: Binding<URLState?>, pendingNavigation: Binding<Destination?>) {
         self._urlState = urlState
         self._pendingNavigation = pendingNavigation
