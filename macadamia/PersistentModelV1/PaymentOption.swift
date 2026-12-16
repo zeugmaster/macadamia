@@ -72,10 +72,6 @@ struct PaymentOption: Identifiable, Codable, Hashable, Sendable {
         "\(unit.displayName) - \(methodDisplayName)"
     }
 
-    var shortDisplayName: String {
-        "\(unit.currencyCode.uppercased()) - \(methodDisplayName)"
-    }
-
     var methodDisplayName: String {
         method.displayName(methodName: methodName)
     }

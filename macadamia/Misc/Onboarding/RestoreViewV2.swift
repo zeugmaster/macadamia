@@ -26,11 +26,6 @@ class MintRow: Identifiable {
         case idle, loading, loaded(CashuSwift.Mint), failed
     }
 
-    var isLoaded: Bool {
-        if case .loaded = status { return true }
-        return false
-    }
-
     func recognizes(_ address: URL) -> Bool {
         ([url] + alternateURLs).contains { $0.matches(address) }
     }

@@ -157,10 +157,6 @@ class DatabaseManager {
             // Don't mark as migrated so we can retry
         }
     }
-    
-    func newContext() -> ModelContext {
-        return ModelContext(container)
-    }
 }
 
 enum AppSchemaV1: VersionedSchema {
@@ -1001,10 +997,6 @@ extension Array where Element == Mint {
         }
         
         return collidingMints.isEmpty ? nil : collidingMints
-    }
-    
-    func containsKeysetCollision(with mint: MintRepresenting) -> Bool {
-        return keysetCollisions(with: mint) != nil
     }
 }
 

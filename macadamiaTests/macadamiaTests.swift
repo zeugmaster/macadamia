@@ -9,18 +9,6 @@ final class macadamiaTests: XCTestCase {
     
     // Success Mint (5s delay) - Always succeeds after 5 seconds
     let successMint = "http://localhost:3338"
-
-    // Success Mint Long (90s delay) - Always succeeds after 90 seconds with MPP support
-    let successMintLong = "http://localhost:3342"
-
-    // Long Error Mint (120s delay) - Always fails after 120 seconds
-    let longErrorMint = "http://localhost:3339"
-
-    // Short Error Mint (3s delay) - Always fails after 3 seconds
-    let shortErrorMint = "http://localhost:3340"
-
-    // Exception Mint - Immediately throws exceptions
-    let exceptionMint = "http://localhost:3341"
     
     var container: ModelContainer!
 
