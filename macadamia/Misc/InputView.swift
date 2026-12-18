@@ -379,6 +379,16 @@ struct SupportedTypeIndicator: View {
     }
 }
 
+struct OfflineSendIndicator: View {
+    var body: some View {
+        /*@START_MENU_TOKEN@*//*@PLACEHOLDER=Hello, world!@*/Text("Hello, world!")/*@END_MENU_TOKEN@*/
+    }
+}
+
+#Preview {
+    OfflineSendIndicator()
+}
+
 extension String {
     /// Converts a hex string to bytes (Data)
     var bytes: Data {
