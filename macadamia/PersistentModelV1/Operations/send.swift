@@ -25,7 +25,9 @@ extension AppSchemaV1 {
         func select() throws -> CashuSwift.ProofSelectionResult<Proof> {
             try CashuSwift.selectProofs((mint.proofs ?? []).filter { $0.state == .valid },
                 targetAmount: amount, mint: mint, unit: unit.currencyCode.lowercased(),
-                purpose: lockingKey == nil ? .tokenTransferUnlocked : .tokenTransferLocked)
+                purpose: lockingKey == nil ? .tokenTransferUnlocked : .tokenTransferLocked,
+                // Change refills missing denominations; at the target (3 of each) any 3 sends up to a third of the balance go out offline.
+                denominationTarget: .default)
         }
         func offlineToken(_ selection: CashuSwift.ProofSelectionResult<Proof>) throws -> CashuSwift.Token {
             let token = try CashuSwift.offlineToken(for: selection.selected.sendable(),
@@ -49,7 +51,8 @@ extension AppSchemaV1 {
         if selection.kind == .directToken { return try offlineToken(selection) }
         let destination = CashuSwift.Mint(url: address, keysets: mint.keysets)
         let context = try CashuSwift.prepareSend(inputs: selection.selected.sendable(), mint: destination,
-            amount: amount, seed: activeWallet.seed, memo: memo, lockToPublicKey: lockingKey)
+            amount: amount, seed: activeWallet.seed, memo: memo, lockToPublicKey: lockingKey,
+            preferredKeepDistribution: selection.changeOutputAmounts)
         let contextData = try JSONEncoder().encode(context)
         let event = Event(date: Date(), unit: unit, shortDescription: "Send", visible: true, kind: .send,
             wallet: activeWallet, amount: amount, proofs: selection.selected, memo: memo, mints: [mint])

@@ -51,7 +51,8 @@ struct SendView: View {
                     NumericalInputView(output: $amount,
                                        baseUnit: selectedUnit,
                                        exchangeRates: appState.exchangeRates,
-                                       onReturn: {})
+                                       onReturn: {},
+                                       canSendOffline: canSendOffline)
 
                     // TODO: CHECK FOR EMPTY MINT LIST
                     MintPicker(label: "Send from", selectedMint: $selectedMint)
@@ -155,6 +156,18 @@ struct SendView: View {
 
     var proofsOfSelectedMint:[Proof] {
         allProofs.filter { $0.mint == selectedMint }
+    }
+
+    /// Whether `amount` goes out as proofs already held, the way `createToken` decides; nil hides the indicator.
+    private var canSendOffline: Bool? {
+        guard token == nil, let selectedMint, amount > 0, amount <= selectedMintBalance else { return nil }
+        guard lockingKey.isEmpty else { return false }
+        // The capped table falls back to the selector's greedy pass, which runs per keystroke (the full table takes ~250 ms at six digits).
+        // shortcut: greedy can miss exact sums for non-power-of-two denominations (shows "needs the mint" while the send goes direct), use the full selector if a mint ever ships such keysets.
+        let selection = try? CashuSwift.selectProofs((selectedMint.proofs ?? []).filter { $0.state == .valid },
+            targetAmount: amount, mint: selectedMint, unit: selectedUnit.currencyCode.lowercased(),
+            purpose: .tokenTransferUnlocked, policy: .init(maxStates: 1_000))
+        return selection?.kind == .directToken
     }
 
     func updateBalance() {

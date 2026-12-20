@@ -20,6 +20,8 @@ struct NumericalInputView: View {
     /// Optional exchange rates - if nil, conversion features are disabled.
     let exchangeRates: AppState.ExchangeRate?
     let onReturn: () -> Void
+    /// Shows the offline-send indicator next to the unit; nil hides it.
+    var canSendOffline: Bool? = nil
 
     @State private var input: String = ""
     @State private var inputIsFiat = false
@@ -101,6 +103,9 @@ struct NumericalInputView: View {
                             onReturn()
                         }
 
+                    if let canSendOffline {
+                        OfflineSendIndicator(available: canSendOffline)
+                    }
                     Text(inputUnitLabel)
                         .font(.body)
                         .foregroundColor(.secondary)
@@ -306,7 +311,8 @@ struct NumericalInputView: View {
                     exchangeRates: nil,
                     onReturn: {
                         print("user hit return")
-                    }
+                    },
+                    canSendOffline: amount.isMultiple(of: 2)
                 )
                 .padding()
 

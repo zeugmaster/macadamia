@@ -379,14 +379,25 @@ struct SupportedTypeIndicator: View {
     }
 }
 
+/// Whether an amount can go out as proofs the wallet already holds, without asking the mint.
 struct OfflineSendIndicator: View {
+    let available: Bool
+
     var body: some View {
-        /*@START_MENU_TOKEN@*//*@PLACEHOLDER=Hello, world!@*/Text("Hello, world!")/*@END_MENU_TOKEN@*/
+        Image(systemName: available ? "airplane" : "network")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .contentTransition(.symbolEffect(.replace))
+            .animation(.default, value: available)
+            .accessibilityLabel(available ? Text("Can be sent offline") : Text("Needs a connection to the mint"))
     }
 }
 
 #Preview {
-    OfflineSendIndicator()
+    HStack(spacing: 20) {
+        OfflineSendIndicator(available: true)
+        OfflineSendIndicator(available: false)
+    }
 }
 
 extension String {

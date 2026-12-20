@@ -46,7 +46,7 @@ final class SendRecoveryTests: XCTestCase {
         XCTAssertNil(event.token)
         XCTAssertEqual(proof.state, .pending)
         let counter = mint.keysets[0].derivationCounter
-        XCTAssertEqual(counter, 11)
+        XCTAssertEqual(counter, 13, "7 + send [1, 2] + change [1, 1, 1, 2]")
         // Recovery must honor the saved send's original endpoint after a connection change.
         let alternate = URL(string: "https://new-address.invalid")!
         mint.alternateURLs = [alternate]
@@ -161,6 +161,25 @@ final class SendRecoveryTests: XCTestCase {
         let event = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Event>()).first)
         let context = try JSONDecoder().decode(CashuSwift.SendContext.self, from: XCTUnwrap(event.sendContextData))
         XCTAssertEqual(context.mintURL, stub.url)
+    }
+
+    func testSwapChangeRefillsDenominationsForLaterOfflineSends() async throws {
+        let stub = try MintHTTPStub { request in
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+            let outputs = try XCTUnwrap(body["outputs"] as? [[String: Any]])
+            let signatures = outputs.map { ["id": $0["id"]!, "amount": $0["amount"]!, "C_": $0["B_"]!] }
+            return try JSONSerialization.data(withJSONObject: ["signatures": signatures])
+        }
+        defer { stub.remove() }
+        let (container, wallet, mint, _) = try wallet(at: stub.url)
+        let token = try await AppSchemaV1.createToken(mint: mint, activeWallet: wallet, amount: 3, unit: .sat,
+            memo: "", modelContext: container.mainContext, lockingKey: nil, network: await stub.network)
+        XCTAssertEqual(token.sum(), 3)
+        let kept = (mint.proofs ?? []).filter { $0.state == .valid }
+        XCTAssertEqual(kept.map(\.amount).sorted(), [1, 1, 1, 2], "base-2 change would be [1, 4]")
+        for amount in 1...5 {
+            XCTAssertTrue(CashuSwift.canSendOffline(kept, amount: amount, mint: mint, unit: "sat"), "\(amount)")
+        }
     }
 
     func testExactTokenIsOfflineEvenWhenTorOnlyCannotConnect() async throws {
