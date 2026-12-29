@@ -95,13 +95,17 @@ struct EventList: View {
                 }
                 .listStyle(.plain)
                 .safeAreaInset(edge: .bottom) {
-                    LinearGradient(gradient: Gradient(colors: [Color.black.opacity(0), .black]),
+                    LinearGradient(gradient: Gradient(colors: [.clear, Color(.systemBackground)]),
                                    startPoint: .top,
                                    endPoint: .bottom)
                     .frame(height: shadowHeight)
                 }
             case .full:
                 List {
+                    if eventGroups.isEmpty {
+                        emptyListLabel
+                            .listRowBackground(Color.clear)
+                    }
                     ForEach(eventGroups) { group in
                         FullRow(eventGroup: group)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {

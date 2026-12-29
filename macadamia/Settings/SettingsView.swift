@@ -4,6 +4,7 @@ import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query private var nostrMessages: [NostrMessage]
     
     let sourceRepoURL = URL(string: "https://github.com/zeugmaster/macadamia")!
@@ -127,6 +128,7 @@ struct SettingsView: View {
                 .toolbar(.visible, for: .tabBar)
             }
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(horizontalSizeClass == .regular ? .inline : .automatic)
             .navigationDestination(for: NostrRoute.self) { route in
                 switch route {
                 case .settings: NostrSettingsView()
@@ -165,6 +167,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .readableContentMargins()
     }
 }
 

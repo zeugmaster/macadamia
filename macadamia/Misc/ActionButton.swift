@@ -120,7 +120,9 @@ struct ActionButton: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .gesture(gesture)
+        .frame(maxWidth: AdaptiveLayout.readableWidth)
         .padding()
+        .frame(maxWidth: .infinity)
         .sensoryFeedback(sensoryFeedback, trigger: feedbackTrigger)
         .onChange(of: state) { oldValue, newValue in
             didChangeState(newValue.type, disabled: isDisabled)
@@ -129,7 +131,7 @@ struct ActionButton: View {
             didChangeState(state.type, disabled: newValue)
         }
         .allowsHitTesting(!isDisabled && state.type == .idle)
-        .background(LinearGradient(colors: [.clear, hideShadow ? .clear : .black], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: [.clear, hideShadow ? .clear : Color(.systemBackground)], startPoint: .top, endPoint: .bottom))
     }
     
     private func didChangeState(_ type: ActionButtonState.StateType, disabled: Bool) {
