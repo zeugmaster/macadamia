@@ -379,6 +379,29 @@ struct SupportedTypeIndicator: View {
     }
 }
 
+/// Marks an amount that can go out as proofs the wallet already holds, without asking the mint.
+struct OfflineSendIndicator: View {
+    private var walletSymbol: String {
+        if #available(iOS 18, *) { "wallet.bifold" } else { "wallet.pass" }
+    }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: walletSymbol)
+                .font(.footnote)
+            Image(systemName: "checkmark")
+                .font(.caption2.weight(.bold))
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityElement()
+        .accessibilityLabel("Can be sent offline")
+    }
+}
+
+#Preview {
+    OfflineSendIndicator()
+}
+
 extension String {
     /// Converts a hex string to bytes (Data)
     var bytes: Data {
