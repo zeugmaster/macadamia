@@ -8,6 +8,7 @@ fileprivate let walletLogger = Logger(subsystem: "macadamia", category: "WalletV
 @MainActor
 struct WalletView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject private var nostrService: NostrService
     @AppStorage("nostrAutoConnectEnabled") private var autoConnectEnabled: Bool = true
     
@@ -23,8 +24,6 @@ struct WalletView: View {
 
     @Binding var urlState: URLState?
     @Binding var pendingNavigation: Destination?
-    
-    private let buttonCornerRadius = 20.0
     
     enum Destination: Identifiable, Hashable {
         case mint
@@ -88,155 +87,7 @@ struct WalletView: View {
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
-            VStack {
-                Spacer(minLength: 40)
-                ZStack(alignment: .top) {
-                    // Event list comes first to be visually behind the balance card
-                    EventList(style: .minimal)
-                        .padding(.horizontal, 40)
-                        .safeAreaPadding(EdgeInsets(top: 180, leading: 0, bottom: 0, trailing: 0))
-                    
-                    BalanceCarousel()
-                        .onAppear(perform: {
-                            // quick sanity check for uniqueness of C across list of proofs
-                            guard let activeWallet else {
-//                                logger.warning("""
-//                                               wallet view appeared with no activeWallet. \
-//                                               this will give undefined behaviour.
-//                                               """)
-                                return
-                            }
-                        let uniqueCs = Set(activeWallet.proofs.map( { $0.C }))
-                        if uniqueCs.count != activeWallet.proofs.count {
-                            logger.critical("Wallet seems to contain duplicate proofs.")
-                        }
-                    })
-                }
-                HStack(alignment: .center) {
-                    // MARK: BUTTON "RECEIVE" -
-                    Templates.Menu(
-                        configuration: {
-                            $0.popoverAnchor = .bottom
-                            $0.originAnchor = .top
-                            $0.backgroundColor = Color.black.opacity(0.5)
-                        }
-                    ) {
-                        Templates.MenuItem {
-                            navigationDestination = .reqView
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Request"),
-                                            subtitle: String(localized: "Create Payment Request"),
-                                            imageSystemName: "wallet.pass",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                        Templates.MenuItem {
-                            navigationDestination = .receive(urlString: nil)
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Ecash"),
-                                            subtitle: String(localized: "Scan or paste a token"),
-                                            imageSystemName: "qrcode",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                        Templates.MenuItem {
-                            navigationDestination = .mint
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Deposit"),
-                                            subtitle: String(localized: "Add funds"),
-                                            imageSystemName: "bolt.fill",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                    } label: { fade in
-                        menuLabel(imageName: "arrow.down", text: String(localized: "Receive"), fade: fade)
-                    }
-                    
-                    // MARK: - SCANNER
-                    InputViewModalButton(inputTypes: [.bolt11Invoice, .bolt12Offer, .token, .creq, .lightningAddress, .lnurlPay, .merchantCode, .bitcoinAddress]) {
-                        Image(systemName: "qrcode")
-                            .font(.largeTitle)
-                            .padding(16)
-                            .background(Color.secondary.opacity(0.3))
-                            .cornerRadius(buttonCornerRadius)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: buttonCornerRadius)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.2)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1
-                                    )
-                            )
-                    } onResult: { result in
-                        switch result.type {
-                        case .bolt11Invoice:
-                            navigationDestination = .melt(invoice: result.payload)
-                        case .bolt12Offer:
-                            navigationDestination = .offer(result.payload)
-                        case .token:
-                            navigationDestination = .receive(urlString: result.payload)
-                        case .creq:
-                            do {
-                                let req = try parsePaymentRequest(result.payload)
-                                navigationDestination = .reqPay(req: req)
-                            } catch {
-                                displayAlert(alert: AlertDetail(with: error))
-                            }
-                        case .lightningAddress, .lnurlPay, .merchantCode:
-                            // merchantCode payload is already converted to a lightning address
-                            navigationDestination = .lnurl(userInput: result.payload)
-                        case .bitcoinAddress:
-                            navigationDestination = .onchain(request: result.payload)
-                        default:
-                            // TODO: ADD LOGGING
-                            break
-                        }
-                    }
-
-                    // MARK: BUTTON "SEND" -
-                    Templates.Menu(
-                        configuration: {
-                            $0.popoverAnchor = .bottom
-                            $0.originAnchor = .top
-                            $0.backgroundColor = Color.black.opacity(0.5)
-                        }
-                    ) {
-                        Templates.MenuItem {
-                            navigationDestination = .contactless
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Contactless"),
-                                            subtitle: String(localized: "Pay a terminal using NFC"),
-                                            imageSystemName: "wave.3.right",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                        Templates.MenuItem {
-                            navigationDestination = .send
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Ecash"),
-                                            subtitle: String(localized: "Create Token to Share"),
-                                            imageSystemName: "banknote",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                        Templates.MenuItem {
-                            navigationDestination = .payeeInput
-                        } label: { fade in
-                            menuButtonLabel(title: String(localized: "Withdraw"),
-                                            subtitle: String(localized: "Pay Out"),
-                                            imageSystemName: "bolt.fill",
-                                            fade: fade)
-                        }
-                        .background(Color.black)
-                    } label: { fade in
-                        menuLabel(imageName: "arrow.up", text: String(localized: "Send"), fade: fade)
-                    }
-                }
-                .padding(EdgeInsets(top: 20, leading: 16, bottom: 40, trailing: 16))
-            }
+            home
             // Keep event destinations alive when a completed deposit hides its pending row.
             .navigationDestination(for: EventList.Destination.self) { destination in
                 switch destination {
@@ -302,6 +153,7 @@ struct WalletView: View {
             }
             .alertView(isPresented: $showAlert, currentAlert: currentAlert)
         }
+        .readableContentMargins()
         .task(id: visibleMints.map(\.mintID)) {
             await refreshSupportedPaymentMethods()
         }
@@ -309,6 +161,59 @@ struct WalletView: View {
             navigationDestination = nil
             navigationPath = NavigationPath()
         }))
+    }
+
+    /// The root's content follows the window width. The navigation modifiers stay outside of it,
+    /// so resizing never rebuilds a pushed payment screen.
+    private var home: some View {
+        ZStack {
+            if horizontalSizeClass == .regular {
+                HStack(spacing: 0) {
+                    VStack {
+                        balanceCarousel
+                            .padding(.top, 35) // lines the card up with the first history row
+                        actionBar
+                        Spacer()
+                    }
+                    .frame(maxWidth: 440)
+                    EventList(style: .full)
+                }
+            } else {
+                VStack {
+                    Spacer(minLength: 40)
+                    ZStack(alignment: .top) {
+                        // Event list comes first to be visually behind the balance card
+                        EventList(style: .minimal)
+                            .padding(.horizontal, 40)
+                            .safeAreaPadding(EdgeInsets(top: 180, leading: 0, bottom: 0, trailing: 0))
+                        balanceCarousel
+                    }
+                    actionBar
+                        .padding(.bottom, 20)
+                }
+            }
+        }
+        // The home lays itself out; only pushed screens use the stack's readable margins
+        .contentMargins(.horizontal, nil, for: .scrollContent)
+    }
+
+    private var balanceCarousel: some View {
+        BalanceCarousel()
+            .onAppear {
+                // quick sanity check for uniqueness of C across list of proofs
+                guard let activeWallet else { return }
+                let uniqueCs = Set(activeWallet.proofs.map( { $0.C }))
+                if uniqueCs.count != activeWallet.proofs.count {
+                    logger.critical("Wallet seems to contain duplicate proofs.")
+                }
+            }
+    }
+
+    private var actionBar: some View {
+        WalletActionBar(destination: $navigationDestination) { error in
+            displayAlert(alert: AlertDetail(with: error))
+        }
+        .padding(EdgeInsets(top: 20, leading: 16, bottom: 20, trailing: 16))
     }
 
     @ViewBuilder
@@ -328,53 +233,6 @@ struct WalletView: View {
             ProgressView("Loading payment methods…")
                 .navigationTitle("Deposit")
         }
-    }
-    
-    private func menuLabel(imageName: String,
-                           text: String,
-                           fade: Bool) -> some View {
-        Text("\(Image(systemName: imageName))  \(text)")
-            .opacity(fade ? 0.5 : 1)
-            .font(.title3)
-            .fontWeight(.semibold)
-            .padding(EdgeInsets(top: 20, leading: 0, bottom: 20, trailing: 0))
-            .frame(maxWidth: .infinity)
-            .background(Color.secondary.opacity(0.3))
-            .cornerRadius(buttonCornerRadius)
-            .lineLimit(1)
-            .overlay(
-                RoundedRectangle(cornerRadius: buttonCornerRadius)
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.2)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
-    }
-    
-    private func menuButtonLabel(title: String,
-                                 subtitle: String,
-                                 imageSystemName: String,
-                                 fade: Bool) -> some View {
-        Color.clear.overlay(
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(title)
-                        .foregroundStyle(.white)
-                        .font(.title3)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.gray)
-                }
-                Spacer()
-                Image(systemName: imageSystemName)
-            }
-        )
-        .opacity(fade ? 0.5 : 1)
-        .padding(EdgeInsets(top: 24, leading: 12, bottom: 24, trailing: 12))
     }
     
     private func refreshSupportedPaymentMethods() async {

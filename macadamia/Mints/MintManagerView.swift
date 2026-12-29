@@ -12,6 +12,7 @@ struct MintManagerView: View {
     }
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @Query(filter: #Predicate<Wallet> { wallet in
         wallet.active == true
@@ -143,6 +144,7 @@ struct MintManagerView: View {
                 // Value links let the stack own the pushed views, so re-renders of this list can't rebuild or pop them.
                 .navigationDestination(for: MintDiscovery.Route.self) { _ in MintDiscovery() }
                 .navigationTitle("Mints")
+                .navigationBarTitleDisplayMode(horizontalSizeClass == .regular ? .inline : .automatic)
                 .alertView(isPresented: $showAlert, currentAlert: currentAlert)
                 .onAppear {
                     calculateBalanceStrings()
@@ -152,6 +154,7 @@ struct MintManagerView: View {
                 Text("No wallet initialized yet.")
             }
         }
+        .readableContentMargins()
     }
     
     func calculateBalanceStrings() {

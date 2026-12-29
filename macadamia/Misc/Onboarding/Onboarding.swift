@@ -120,6 +120,7 @@ struct OnboardingCanvas: View {
 
             VStack(spacing: 0) {
                 OnboardingHeader(title: displayedHeaderTitle)
+                    .frame(maxWidth: AdaptiveLayout.readableWidth)
                     .onChange(of: page) {
                         withAnimation(.easeInOut(duration: 0.35)) {
                             displayedHeaderTitle = headerTitle
@@ -137,13 +138,13 @@ struct OnboardingCanvas: View {
                             pageCount: 3
                         ) {
                             GreetingPage()
-                                .containerRelativeFrame(.horizontal)
+                                .onboardingPage()
                                 .id(0)
                             CautionPage()
-                                .containerRelativeFrame(.horizontal)
+                                .onboardingPage()
                                 .id(1)
                             TermsPage(termsAccepted: $termsAccepted)
-                                .containerRelativeFrame(.horizontal)
+                                .onboardingPage()
                                 .id(2)
                         }
                         .frame(width: geo.size.width)
@@ -156,7 +157,7 @@ struct OnboardingCanvas: View {
                             pageCount: 3
                         ) {
                             SetupSelectionPage(state: $setupSelection)
-                                .containerRelativeFrame(.horizontal)
+                                .onboardingPage()
                                 .id(0)
                             WalletSetupPage(
                                 setupSelection: setupSelection,
@@ -170,10 +171,10 @@ struct OnboardingCanvas: View {
                                     restoreSucceeded = true
                                 }
                             )
-                            .containerRelativeFrame(.horizontal)
+                            .onboardingPage()
                             .id(1)
                             SuccessPage()
-                                .containerRelativeFrame(.horizontal)
+                                .onboardingPage()
                                 .id(2)
                         }
                         .frame(width: geo.size.width)
@@ -196,6 +197,7 @@ struct OnboardingCanvas: View {
                         else { goForward() }
                     }
                 )
+                .frame(maxWidth: AdaptiveLayout.readableWidth)
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -269,6 +271,14 @@ struct OnboardingHeader: View {
             .padding(.horizontal)
             .padding(.top)
             .contentTransition(.numericText())
+    }
+}
+
+private extension View {
+    /// One full-width page whose content stays readable on iPad.
+    func onboardingPage() -> some View {
+        frame(maxWidth: AdaptiveLayout.readableWidth)
+            .containerRelativeFrame(.horizontal)
     }
 }
 

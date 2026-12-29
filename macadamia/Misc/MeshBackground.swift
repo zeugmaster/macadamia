@@ -172,7 +172,9 @@ struct MeshBackground: View {
 
     var body: some View {
         GeometryReader { geo in
-            let side = geo.size.height
+            let height = geo.size.height
+            // Tall phones show part of a square; wide windows need the full width covered
+            let width = max(height, geo.size.width)
             if #available(iOS 18.0, *) {
                 PhaseAnimator(Self.animationPhases) { phase in
                     MeshGradient(
@@ -184,10 +186,11 @@ struct MeshBackground: View {
                         smoothsColors: true,
                         colorSpace: .device
                     )
-                    .frame(width: side, height: side)
                 } animation: { _ in
                     .linear(duration: 4.0)
                 }
+                // Outside the animator, or a rotation would resize at the loop's pace
+                .frame(width: width, height: height)
             } else {
                 ZStack {
                     RadialGradient(
@@ -203,7 +206,7 @@ struct MeshBackground: View {
                         endRadius: 400
                     )
                 }
-                .frame(width: side, height: side)
+                .frame(width: width, height: height)
                 .background(Color.gray.opacity(0.15))
             }
         }

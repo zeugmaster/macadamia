@@ -16,6 +16,7 @@ struct InputViewModal: View {
     
     var body: some View {
         GeometryReader { proxy in
+            let side = AdaptiveLayout.scannerSide(in: proxy.size)
             ZStack() {
                 Color.black.opacity(sizeToTarget ? 0.4 : 0)
                     .ignoresSafeArea()
@@ -48,8 +49,8 @@ struct InputViewModal: View {
                 }
                 .opacity(overallOpacity)
                 .scaleEffect( sizeToTarget ? 1 : 0)
-                .frame(width: sizeToTarget ? proxy.size.width * 0.9 : originFrame.width,
-                       height: sizeToTarget ? proxy.size.width * 0.9 : originFrame.height)
+                .frame(width: sizeToTarget ? side : originFrame.width,
+                       height: sizeToTarget ? side : originFrame.height)
                 .position(x: sizeToTarget ? proxy.frame(in: .global).midX : originFrame.midX,
                           y: sizeToTarget ? proxy.frame(in: .global).midY * 0.8 : originFrame.midY - 60)
                 .onTapGesture {

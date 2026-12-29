@@ -10,6 +10,7 @@ struct URLState: Equatable {
 struct ContentView: View {
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query private var wallets: [Wallet]
     @Query private var nostrMessages: [NostrMessage]
     
@@ -36,7 +37,7 @@ struct ContentView: View {
     
     @ObservedObject private var network = NetworkController.shared
 
-    @State private var releaseNotesPopoverShowing = false
+    @State private var releaseNotesShowing = false
     
     @State private var selectedTab: Tab = .wallet
     
@@ -51,6 +52,18 @@ struct ContentView: View {
         case wallet
         case mints
         case settings
+    }
+
+    private var inboxAwaitsAction: Bool {
+        nostrMessages.contains(where: \.awaitsAction)
+    }
+
+    /// The top tab bar of iPadOS 18 and later draws no badges, so the title carries the mark there.
+    private var settingsTabTitle: Text {
+        if #available(iOS 18, *), horizontalSizeClass == .regular, inboxAwaitsAction {
+            return Text("Settings") + Text(verbatim: " •")
+        }
+        return Text("Settings")
     }
 
     var body: some View {
@@ -79,11 +92,11 @@ struct ContentView: View {
                 SettingsView()
                     .tabItem {
                         Image(systemName: "gear")
-                        Text("Settings")
+                        settingsTabTitle
                     }
                     .tag(Tab.settings)
             }
-            .tabIndication(nostrMessages.contains(where: \.awaitsAction) ? .attention : nil, at: Tab.settings.rawValue)
+            .tabIndication(inboxAwaitsAction ? .attention : nil, at: Tab.settings.rawValue)
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Only while requests have to wait; a working connection needs no banner.
                 if network.torOnly, network.torState != .connected {
@@ -119,7 +132,7 @@ struct ContentView: View {
         }
         .onAppear(perform: {
             if !wallets.isEmpty {
-                releaseNotesPopoverShowing = AppState.showReleaseNotes()
+                releaseNotesShowing = AppState.showReleaseNotes()
                 appState.loadExchangeRates()
             }
             selectedTab = .wallet
@@ -144,11 +157,11 @@ struct ContentView: View {
                 }
             }
         }
-        .popover(isPresented: $releaseNotesPopoverShowing, content: {
+        .sheet(isPresented: $releaseNotesShowing, content: {
             ZStack(alignment: .topTrailing) {
                 ReleaseNoteView()
                 Button {
-                    releaseNotesPopoverShowing = false
+                    releaseNotesShowing = false
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .scaleEffect(1.8)
