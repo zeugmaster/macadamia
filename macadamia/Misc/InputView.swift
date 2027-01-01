@@ -381,16 +381,24 @@ struct SupportedTypeIndicator: View {
 
 /// Marks an amount that can go out as proofs the wallet already holds, without asking the mint.
 struct OfflineSendIndicator: View {
-    private var walletSymbol: String {
-        if #available(iOS 18, *) { "wallet.bifold" } else { "wallet.pass" }
-    }
+    @ScaledMetric(relativeTo: .body) var size: CGFloat = 17
 
     var body: some View {
-        HStack(spacing: 2) {
-            Image(systemName: walletSymbol)
-                .font(.footnote)
-            Image(systemName: "checkmark")
-                .font(.caption2.weight(.bold))
+        Group {
+            if #available(iOS 18, *) {
+                Image(systemName: "wallet.bifold")
+                    .font(.system(size: size))
+                    .overlay {
+                        // Centered in the wallet's empty pocket, left of the clasp.
+                        Image(systemName: "checkmark")
+                            .font(.system(size: size * 0.42, weight: .heavy))
+                            .offset(x: size * -0.18, y: size * 0.095)
+                    }
+            } else {
+                // wallet.pass has text lines where the checkmark would go.
+                Image(systemName: "checkmark.rectangle.portrait")
+                    .font(.system(size: size))
+            }
         }
         .foregroundStyle(.secondary)
         .accessibilityElement()
@@ -398,8 +406,16 @@ struct OfflineSendIndicator: View {
     }
 }
 
-#Preview {
-    OfflineSendIndicator()
+#Preview("Offline send indicator") {
+    VStack(spacing: 40) {
+        OfflineSendIndicator(size: 200)
+        OfflineSendIndicator(size: 60)
+        HStack {
+            Text("128").font(.largeTitle)
+            OfflineSendIndicator()
+            Text("sat").monospaced().foregroundStyle(.secondary)
+        }
+    }
 }
 
 extension String {
